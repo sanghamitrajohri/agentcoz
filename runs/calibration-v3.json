@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "constants": {
+    "resume_s": 0.77,
+    "max_code_chain": 2,
+    "code_write_s": 2.66,
+    "code_write_tokens": 300,
+    "ptc_prompt_tokens": 3788,
+    "summary_frac": 0.1,
+    "wait_turn_frac": 0.5,
+    "async_min_s": 2.0,
+    "chars_per_token": 4.0,
+    "cost_bias": 1.0,
+    "cost_model": "steady",
+    "async_tool_tokens": 189,
+    "robust_plan": true,
+    "min_gain_s": 0.5,
+    "min_gain_frac": 0.02
+  },
+  "measured_here": {
+    "cost_model": "steady",
+    "async_tool_tokens": 189,
+    "robust_plan": true,
+    "min_gain_s": 0.5,
+    "min_gain_frac": 0.02,
+    "cost_bias": 1.0
+  },
+  "previous": "calibration-v2.json",
+  "provenance": {
+    "source": "v3 fixes after the v2 evaluation",
+    "async_tool_tokens": "measured: first-request input tokens, tuned minus baseline, 189 in all 10 v2 pairs",
+    "cost_bias": "reset to 1.0: the steady-state cost model needs no bias (backtest: runs/backtest-v3.json.txt)",
+    "robust_plan": "plan must win in every profiled baseline by max(0.5 s, 2%)",
+    "note": "designed after seeing v2 Phases 1-2, so CI is no longer an unseen workflow"
+  }
+}

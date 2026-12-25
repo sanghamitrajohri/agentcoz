@@ -1,0 +1,26 @@
+pair 1: baseline 32.0s  tuned 29.7s  predicted 30.3s  speedup 1.08x  error +2%  correct True/True  plan@10% none  plan@25% {'run_load_test': 'async'}
+pair 2: baseline 33.1s  tuned 29.4s  predicted 31.2s  speedup 1.13x  error +6%  correct True/True  plan@10% none  plan@25% {'run_load_test': 'async'}
+pair 3: baseline 31.3s  tuned 29.2s  predicted 29.6s  speedup 1.07x  error +1%  correct True/True  plan@10% none  plan@25% {'run_load_test': 'async'}
+pair 4: baseline 56.4s  tuned 29.3s  predicted 54.7s  speedup 1.93x  error +87%  correct True/True  plan@10% {'run_load_test': 'async'}  plan@25% {'run_load_test': 'async'}
+pair 5: baseline 31.1s  tuned 29.6s  predicted 29.3s  speedup 1.05x  error -1%  correct True/True  plan@10% none  plan@25% {'run_load_test': 'async'}
+approval 1: 5.1s correct True plan leave as is
+approval 2: 4.8s correct True plan leave as is
+approval 3: 5.1s correct True plan leave as is
+
+SUMMARY
+  baseline_s                         mean 36.786  sd 11.017  min 31.115  max 56.444  (n=5)
+  tuned_s                            mean 29.424  sd 0.202  min 29.188  max 29.680  (n=5)
+  speedup                            mean 1.251  sd 0.379  min 1.052  max 1.927  (n=5)
+  abs_pred_error                     mean 0.194  sd 0.376  min 0.009  max 0.867  (n=5)
+  pred_error                         mean 0.191  sd 0.379  min -0.009  max 0.867  (n=5)
+  tuned_faster_in                    5/5
+  correct                            baseline 5/5, tuned 5/5
+  tuned_used_wait                    5/5
+  plan_at_25pct_is_async_load_test   5/5
+  plan_at_10pct                      ['none', 'none', 'none', {'run_load_test': 'async'}, 'none']
+  cost_ratio                         mean 1.192  sd 0.337  min 1.029  max 1.795  (n=5)
+  approval_left_alone                3/3
+  approval_correct                   3/3
+  spend_usd                          0.478
+
+saved /Users/sanghamitrajohri/Desktop/toolrace/runs/experiment-20261221-143052.json

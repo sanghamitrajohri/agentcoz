@@ -1,0 +1,666 @@
+{
+  "when": "2026-12-21T13:37:08",
+  "model": "claude-opus-5-5",
+  "live": false,
+  "effort": "low",
+  "fast": false,
+  "load_test_s": 6.0,
+  "lanes": [
+    {
+      "lane": "classic",
+      "title": "Classic: one call per turn",
+      "simulated": true,
+      "status": "done",
+      "elapsed_s": 26.959384665999096,
+      "requests": 8,
+      "tool_calls": 7,
+      "usage": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      },
+      "cost_usd": 0.0,
+      "answer": "Root cause: payments deploy v4.2.0 (14:02, 'add idempotency retry wrapper'). p99 180ms \u2192 ~2400ms at 14:03; checkout follows (340 \u2192 ~2650ms). Load test v4.2.0: p99 2390ms REGRESSION. Roll back to v4.1.3: no schema migrations, rollback safe. [SIMULATED]",
+      "grade": {
+        "correct": true,
+        "service": true,
+        "bad_version": true,
+        "rollback": true
+      },
+      "error": "",
+      "log": [
+        "  2.2s  \ud83e\udde0 request 1: 2.2s (simulated)",
+        "  2.5s  \ud83d\udd27 list_services() 0.3s",
+        "  4.5s  \ud83e\udde0 request 2: 2.0s (simulated)",
+        "  5.7s  \ud83d\udd27 get_metrics(checkout) 1.2s",
+        "  7.7s  \ud83e\udde0 request 3: 2.0s (simulated)",
+        "  8.9s  \ud83d\udd27 get_metrics(payments) 1.2s",
+        " 10.7s  \ud83e\udde0 request 4: 1.8s (simulated)",
+        " 11.9s  \ud83d\udd27 get_metrics(inventory) 1.2s",
+        " 13.7s  \ud83e\udde0 request 5: 1.8s (simulated)",
+        " 14.3s  \ud83d\udd27 get_deploys(payments) 0.6s",
+        " 16.1s  \ud83e\udde0 request 6: 1.8s (simulated)",
+        " 22.1s  \ud83d\udd27 run_load_test(payments, v4.2.0) 6.0s",
+        " 24.0s  \ud83e\udde0 request 7: 1.8s (simulated)",
+        " 24.5s  \ud83d\udd27 check_migrations(payments, v4.2.0, v4.1.3) 0.5s",
+        " 27.0s  \ud83e\udde0 request 8: 2.5s (simulated)"
+      ],
+      "spans": [
+        {
+          "kind": "model",
+          "label": "request 1",
+          "start": 2.0000006770715117e-06,
+          "end": 2.2007649579973076,
+          "open": false
+        },
+        {
+          "kind": "tool",
+          "label": "list_services()",
+          "start": 2.2007903329977125,
+          "end": 2.50596887500069,
+          "open": false
+        },
+        {
+          "kind": "model",
+          "label": "request 2",
+          "start": 2.5059766659978777,
+          "end": 4.510994624997693,
+          "open": false
+        },
+        {
+          "kind": "tool",
+          "label": "get_metrics(checkout)",
+          "start": 4.511014832998626,
+          "end": 5.716180832998361,
+          "open": false
+        },
+        {
+          "kind": "model",
+          "label": "request 3",
+          "start": 5.716186249999737,
+          "end": 7.721202875000017,
+          "open": false
+        },
+        {
+          "kind": "tool",
+          "label": "get_metrics(payments)",
+          "start": 7.721223500000633,
+          "end": 8.926128625000274,
+          "open": false
+        },
+        {
+          "kind": "model",
+          "label": "request 4",
+          "start": 8.926134875000571,
+          "end": 10.731190124999557,
+          "open": false
+        },
+        {
+          "kind": "tool",
+          "label": "get_metrics(inventory)",
+          "start": 10.731255457998486,
+          "end": 11.934515707998798,
+          "open": false
+        },
+        {
+          "kind": "model",
+          "label": "request 5",
+          "start": 11.934544457999436,
+          "end": 13.738972832998115,
+          "open": false
+        },
+        {
+          "kind": "tool",
+          "label": "get_deploys(payments)",
+          "start": 13.739037040999392,
+          "end": 14.340719249998074,
+          "open": false
+        },
+        {
+          "kind": "model",
+          "label": "request 6",
+          "start": 14.340727082999365,
+          "end": 16.14380004099803,
+          "open": false
+        },
+        {
+          "kind": "tool",
+          "label": "run_load_test(payments, v4.2.0)",
+          "start": 16.14384408299884,
+          "end": 22.148971790997166,
+          "open": false
+        },
+        {
+          "kind": "model",
+          "label": "request 7",
+          "start": 22.148979249999684,
+          "end": 23.95399420799731,
+          "open": false
+        },
+        {
+          "kind": "tool",
+          "label": "check_migrations(payments, v4.2.0, v4.1.3)",
+          "start": 23.954016957999556,
+          "end": 24.459186374999263,
+          "open": false
+        },
+        {
+          "kind": "model",
+          "label": "request 8",
+          "start": 24.459198915999877,
+          "end": 26.959348290998605,
+          "open": false
+        }
+      ]
+    },
+    {
+      "lane": "parallel",
+      "title": "Parallel tool calls",
+      "simulated": true,
+      "status": "done",
+      "elapsed_s": 19.539346290999674,
+      "requests": 5,
+      "tool_calls": 9,
+      "usage": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      },
+      "cost_usd": 0.0,
+      "answer": "Root cause: payments deploy v4.2.0 (14:02, 'add idempotency retry wrapper'). p99 180ms \u2192 ~2400ms at 14:03; checkout follows (340 \u2192 ~2650ms). Load test v4.2.0: p99 2390ms REGRESSION. Roll back to v4.1.3: no schema migrations, rollback safe. [SIMULATED]",
+      "grade": {
+        "correct": true,
+        "service": true,
+        "bad_version": true,
+        "rollback": true
+      },
+      "error": "",
+      "log": [
+        "  2.2s  \ud83e\udde0 request 1: 2.2s (simulated)",
+        "  2.5s  \ud83d\udd27 list_services() 0.3s",
+        "  4.9s  \ud83e\udde0 request 2: 2.4s (simulated)",
+        "  6.1s  \ud83d\udd27 get_metrics(checkout) 1.2s",
+        "  6.1s  \ud83d\udd27 get_metrics(payments) 1.2s",
+        "  6.1s  \ud83d\udd27 get_metrics(inventory) 1.2s",
+        "  6.1s  \ud83d\udd27 get_metrics(api-gateway) 1.2s",
+        "  8.3s  \ud83e\udde0 request 3: 2.2s (simulated)",
+        "  8.9s  \ud83d\udd27 get_deploys(payments) 0.6s",
+        "  8.9s  \ud83d\udd27 get_deploys(inventory) 0.6s",
+        " 10.9s  \ud83e\udde0 request 4: 2.0s (simulated)",
+        " 16.9s  \ud83d\udd27 run_load_test(payments, v4.2.0) 6.0s",
+        " 16.9s  \ud83d\udd27 check_migrations(payments, v4.2.0, v4.1.3) 6.0s",
+        " 19.5s  \ud83e\udde0 request 5: 2.6s (simulated)"
+      ],
+      "spans": [
+        {
+          "kind": "model",
+          "label": "request 1",
+          "start": 2.1660016500391066e-06,
+          "end": 2.205013291000796,
+          "open": false
+        },
+        {
+          "kind": "tool",
+          "label": "list_services()",
+          "start": 2.2050257500013686,
+          "end": 2.509301583002525,
+          "open": false
+        },
+        {
+          "kind": "model",
+          "label": "request 2",
+          "start": 2.5093079159996705,
+          "end": 4.913826583000628,
+          "open": false
+        },
+        {
+          "kind": "tool",
+          "label": "get_metrics(checkout)",
+          "start": 4.913834291000967,
+          "end": 6.119276333000016,
+          "open": false
+        },
+        {
+          "kind": "tool",
+          "label": "get_metrics(payments)",
+          "start": 4.913846916002512,
+          "end": 6.119281000002957,
+          "open": false
+        },
+        {
+          "kind": "tool",
+          "label": "get_metrics(inventory)",
+          "start": 4.913923291001993,
+          "end": 6.1192826660007995,
+          "open": false
+        },
+        {
+          "kind": "tool",
+          "label": "get_metrics(api-gateway)",
+          "start": 4.913962416001596,
+          "end": 6.119283625001117,
+          "open": false
+        },
+        {
+          "kind": "model",
+          "label": "request 3",
+          "start": 6.119285541000863,
+          "end": 8.324297582999861,
+          "open": false
+        },
+        {
+          "kind": "tool",
+          "label": "get_deploys(payments)",
+          "start": 8.324324790999526,
+          "end": 8.928197166002064,
+          "open": false
+        },
+        {
+          "kind": "tool",
+          "label": "get_deploys(inventory)",
+          "start": 8.32434379100232,
+          "end": 8.928201541002636,
+          "open": false
+        },
+        {
+          "kind": "model",
+          "label": "request 4",
+          "start": 8.928203833002044,
+          "end": 10.93324874999962,
+          "open": false
+        },
+        {
+          "kind": "tool",
+          "label": "run_load_test(payments, v4.2.0)",
+          "start": 10.93333691600128,
+          "end": 16.934293207999872,
+          "open": false
+        },
+        {
+          "kind": "tool",
+          "label": "check_migrations(payments, v4.2.0, v4.1.3)",
+          "start": 10.933493915999861,
+          "end": 16.934300500000973,
+          "open": false
+        },
+        {
+          "kind": "model",
+          "label": "request 5",
+          "start": 16.934303583002475,
+          "end": 19.5393194160024,
+          "open": false
+        }
+      ]
+    },
+    {
+      "lane": "ptc",
+      "title": "Programmatic tool calling",
+      "simulated": true,
+      "status": "done",
+      "elapsed_s": 16.13628695800071,
+      "requests": 5,
+      "tool_calls": 13,
+      "usage": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      },
+      "cost_usd": 0.0,
+      "answer": "Root cause: payments deploy v4.2.0 (14:02, 'add idempotency retry wrapper'). p99 180ms \u2192 ~2400ms at 14:03; checkout follows (340 \u2192 ~2650ms). Load test v4.2.0: p99 2390ms REGRESSION. Roll back to v4.1.3: no schema migrations, rollback safe. [SIMULATED]",
+      "grade": {
+        "correct": true,
+        "service": true,
+        "bad_version": true,
+        "rollback": true
+      },
+      "error": "",
+      "log": [
+        "  3.0s  \ud83e\udde0 request 1: 3.0s (simulated)",
+        "  3.3s  \ud83d\udc0d list_services() 0.3s",
+        "  3.7s  \ud83e\udde0 request 2: 0.4s (simulated)",
+        "  4.9s  \ud83d\udc0d get_metrics(web-frontend) 1.2s",
+        "  4.9s  \ud83d\udc0d get_metrics(api-gateway) 1.2s",
+        "  4.9s  \ud83d\udc0d get_metrics(auth) 1.2s",
+        "  4.9s  \ud83d\udc0d get_metrics(cart) 1.2s",
+        "  4.9s  \ud83d\udc0d get_metrics(checkout) 1.2s",
+        "  4.9s  \ud83d\udc0d get_metrics(payments) 1.2s",
+        "  4.9s  \ud83d\udc0d get_metrics(inventory) 1.2s",
+        "  4.9s  \ud83d\udc0d get_metrics(notifications) 1.2s",
+        "  5.3s  \ud83e\udde0 request 3: 0.4s (simulated)",
+        "  5.9s  \ud83d\udc0d get_deploys(payments) 0.6s",
+        "  5.9s  \ud83d\udc0d get_deploys(inventory) 0.6s",
+        "  7.7s  \ud83e\udde0 request 4: 1.8s (simulated)",
+        " 13.7s  \ud83d\udc0d run_load_test(payments, v4.2.0) 6.0s",
+        " 13.7s  \ud83d\udc0d check_migrations(payments, v4.2.0, v4.1.3) 6.0s",
+        " 16.1s  \ud83e\udde0 request 5: 2.4s (simulated)"
+      ],
+      "spans": [
+        {
+          "kind": "model",
+          "label": "request 1",
+          "start": 7.919989002402872e-07,
+          "end": 3.005017499999667,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "list_services()",
+          "start": 3.0050368330012134,
+          "end": 3.309286667001288,
+          "open": false
+        },
+        {
+          "kind": "model",
+          "label": "request 2",
+          "start": 3.309294582999428,
+          "end": 3.711074708000524,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "get_metrics(web-frontend)",
+          "start": 3.711078249998536,
+          "end": 4.9121585419998155,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "get_metrics(api-gateway)",
+          "start": 3.7113239579994115,
+          "end": 4.912163207998674,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "get_metrics(auth)",
+          "start": 3.7113537500008533,
+          "end": 4.912165207999351,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "get_metrics(cart)",
+          "start": 3.711377999999968,
+          "end": 4.912166417001572,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "get_metrics(checkout)",
+          "start": 3.711402791999717,
+          "end": 4.9121674169982725,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "get_metrics(payments)",
+          "start": 3.7114333329991496,
+          "end": 4.916485875000944,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "get_metrics(inventory)",
+          "start": 3.711483541999769,
+          "end": 4.916584792001231,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "get_metrics(notifications)",
+          "start": 3.7115029169981426,
+          "end": 4.916680041998916,
+          "open": false
+        },
+        {
+          "kind": "model",
+          "label": "request 3",
+          "start": 4.916683416999149,
+          "end": 5.319713832999696,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "get_deploys(payments)",
+          "start": 5.31976512500114,
+          "end": 5.920283332998224,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "get_deploys(inventory)",
+          "start": 5.319819125001231,
+          "end": 5.924889999998413,
+          "open": false
+        },
+        {
+          "kind": "model",
+          "label": "request 4",
+          "start": 5.924893999999767,
+          "end": 7.727318875000492,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "run_load_test(payments, v4.2.0)",
+          "start": 7.727328207998653,
+          "end": 13.732460250001168,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "check_migrations(payments, v4.2.0, v4.1.3)",
+          "start": 7.727339417000621,
+          "end": 13.732474583001022,
+          "open": false
+        },
+        {
+          "kind": "model",
+          "label": "request 5",
+          "start": 13.73248225000134,
+          "end": 16.136231500000576,
+          "open": false
+        }
+      ]
+    },
+    {
+      "lane": "ptc_async",
+      "title": "Programmatic + async tools",
+      "simulated": true,
+      "status": "done",
+      "elapsed_s": 16.136306917000184,
+      "requests": 7,
+      "tool_calls": 13,
+      "usage": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      },
+      "cost_usd": 0.0,
+      "answer": "Root cause: payments deploy v4.2.0 (14:02, 'add idempotency retry wrapper'). p99 180ms \u2192 ~2400ms at 14:03; checkout follows (340 \u2192 ~2650ms). Load test v4.2.0: p99 2390ms REGRESSION. Roll back to v4.1.3: no schema migrations, rollback safe. [SIMULATED]",
+      "grade": {
+        "correct": true,
+        "service": true,
+        "bad_version": true,
+        "rollback": true
+      },
+      "error": "",
+      "log": [
+        "  3.0s  \ud83e\udde0 request 1: 3.0s (simulated)",
+        "  3.3s  \ud83d\udc0d list_services() 0.3s",
+        "  3.7s  \ud83e\udde0 request 2: 0.4s (simulated)",
+        "  4.9s  \ud83d\udc0d get_metrics(web-frontend) 1.2s",
+        "  4.9s  \ud83d\udc0d get_metrics(api-gateway) 1.2s",
+        "  4.9s  \ud83d\udc0d get_metrics(auth) 1.2s",
+        "  4.9s  \ud83d\udc0d get_metrics(cart) 1.2s",
+        "  4.9s  \ud83d\udc0d get_metrics(checkout) 1.2s",
+        "  4.9s  \ud83d\udc0d get_metrics(payments) 1.2s",
+        "  4.9s  \ud83d\udc0d get_metrics(inventory) 1.2s",
+        "  4.9s  \ud83d\udc0d get_metrics(notifications) 1.2s",
+        "  5.3s  \ud83e\udde0 request 3: 0.4s (simulated)",
+        "  5.9s  \ud83d\udc0d get_deploys(payments) 0.6s",
+        "  5.9s  \ud83d\udc0d get_deploys(inventory) 0.6s",
+        "  7.7s  \ud83e\udde0 request 4: 1.8s (simulated)",
+        "  7.7s  \u23f3 run_load_test(payments, v4.2.0) answered 'running'",
+        "  9.3s  \ud83e\udde0 request 5: 1.6s (simulated)",
+        "  9.8s  \ud83d\udc0d check_migrations(payments, v4.2.0, v4.1.3) 0.5s",
+        " 10.6s  \ud83e\udde0 request 6: 0.8s (simulated)",
+        " 13.7s  \u2705 load test finished; late result sent",
+        " 16.1s  \ud83e\udde0 request 7: 2.4s (simulated)"
+      ],
+      "spans": [
+        {
+          "kind": "model",
+          "label": "request 1",
+          "start": 4.579997039400041e-07,
+          "end": 3.0050774999981513,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "list_services()",
+          "start": 3.005081416999019,
+          "end": 3.309283582999342,
+          "open": false
+        },
+        {
+          "kind": "model",
+          "label": "request 2",
+          "start": 3.309285541999998,
+          "end": 3.710962457997084,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "get_metrics(web-frontend)",
+          "start": 3.7109842079989903,
+          "end": 4.916156707997288,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "get_metrics(api-gateway)",
+          "start": 3.7110053329997754,
+          "end": 4.9163786669996625,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "get_metrics(auth)",
+          "start": 3.7110952499970153,
+          "end": 4.916380749997188,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "get_metrics(cart)",
+          "start": 3.7111446669987345,
+          "end": 4.916381749997527,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "get_metrics(checkout)",
+          "start": 3.7111800419988867,
+          "end": 4.9163827079974,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "get_metrics(payments)",
+          "start": 3.7112084999971557,
+          "end": 4.91638383299869,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "get_metrics(inventory)",
+          "start": 3.7112352499971166,
+          "end": 4.916384707998077,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "get_metrics(notifications)",
+          "start": 3.711264499997924,
+          "end": 4.9163855419974425,
+          "open": false
+        },
+        {
+          "kind": "model",
+          "label": "request 3",
+          "start": 4.916387624998606,
+          "end": 5.321397166997485,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "get_deploys(payments)",
+          "start": 5.321422999997594,
+          "end": 5.921853499999997,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "get_deploys(inventory)",
+          "start": 5.321438916998886,
+          "end": 5.921857457997248,
+          "open": false
+        },
+        {
+          "kind": "model",
+          "label": "request 4",
+          "start": 5.921860374997777,
+          "end": 7.725827999998728,
+          "open": false
+        },
+        {
+          "kind": "async_tool",
+          "label": "run_load_test(payments, v4.2.0)",
+          "start": 7.725890541998524,
+          "end": 13.731158999999025,
+          "open": false
+        },
+        {
+          "kind": "model",
+          "label": "request 5",
+          "start": 7.725924499998655,
+          "end": 9.330959457998688,
+          "open": false
+        },
+        {
+          "kind": "code_tool",
+          "label": "check_migrations(payments, v4.2.0, v4.1.3)",
+          "start": 9.331026500000007,
+          "end": 9.836412458000268,
+          "open": false
+        },
+        {
+          "kind": "model",
+          "label": "request 6",
+          "start": 9.836443500000314,
+          "end": 10.641504166997038,
+          "open": false
+        },
+        {
+          "kind": "hold",
+          "label": "holding Claude's wait call",
+          "start": 10.641550541997276,
+          "end": 13.731175417000486,
+          "open": false
+        },
+        {
+          "kind": "model",
+          "label": "request 7",
+          "start": 13.731180749997293,
+          "end": 16.136293749998003,
+          "open": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "when": "2026-12-21T14:48:34",
+  "phase": 0,
+  "hashes": {
+    "OUTLIER_POLICY.md": "3ba768c3c90e723419069b02e51f7414441cbc2b90ea0d8836a928a81650fa54",
+    "PROTOCOL_V2.md": "c067325a7e39849245fddc08b770c9fee77ac725cc8be97a74233785b64e38d4",
+    "workload_ci.py": "05f6a8f6ed4d50e4392596610c9fb044e472cdf3bb40a869661ef9cc2f578cae",
+    "policy_version": 1
+  },
+  "rows": [
+    {
+      "pair": 1,
+      "outlier": false,
+      "failure": false,
+      "spikes": {
+        "baseline": [],
+        "tuned": []
+      },
+      "predicted_delta_cost": 0.007063239736694926,
+      "measured_delta_cost": 0.0015600000000000058,
+      "ratio": 0.22086182235830076,
+      "predicted_cost_ratio_unbiased": 1.1305497901569748,
+      "measured_cost_ratio": 1.0288334645625632
+    },
+    {
+      "pair": 2,
+      "outlier": false,
+      "failure": false,
+      "spikes": {
+        "baseline": [],
+        "tuned": []
+      },
+      "predicted_delta_cost": 0.005490077053026746,
+      "measured_delta_cost": 0.0015845999999999985,
+      "ratio": 0.2886298288156793,
+      "predicted_cost_ratio_unbiased": 1.121062802995143,
+      "measured_cost_ratio": 1.0349423361044345
+    },
+    {
+      "pair": 3,
+      "outlier": false,
+      "failure": false,
+      "spikes": {
+        "baseline": [],
+        "tuned": []
+      },
+      "predicted_delta_cost": 0.005603444788732391,
+      "measured_delta_cost": 0.002811999999999988,
+      "ratio": 0.5018341584545384,
+      "predicted_cost_ratio_unbiased": 1.1253522198027004,
+      "measured_cost_ratio": 1.0629060257350964
+    },
+    {
+      "pair": 4,
+      "outlier": true,
+      "failure": false,
+      "spikes": {
+        "baseline": [
+          {
+            "pos": 5,
+            "ttft": 28.42,
+            "reference": 3.92,
+            "excess_s": 24.5
+          }
+        ],
+        "tuned": []
+      },
+      "predicted_delta_cost": 0.002204492253772155,
+      "measured_delta_cost": 0.0203766,
+      "ratio": 9.243216874603736,
+      "predicted_cost_ratio_unbiased": 1.0860007745274585,
+      "measured_cost_ratio": 1.7949238103411955
+    },
+    {
+      "pair": 5,
+      "outlier": false,
+      "failure": false,
+      "spikes": {
+        "baseline": [],
+        "tuned": []
+      },
+      "predicted_delta_cost": 0.005603444788732391,
+      "measured_delta_cost": 0.0016351999999999964,
+      "ratio": 0.2918204892976041,
+      "predicted_cost_ratio_unbiased": 1.1271729757596727,
+      "measured_cost_ratio": 1.03711168001162
+    }
+  ],
+  "cost_bias": 0.2902251590566417,
+  "calibration_file": "calibration-v2.json",
+  "calibration_sha256": "b336722d9549a293ff62ea97a9ee7d3f83c041321611af23ce2d4c030f7800c8"
+}

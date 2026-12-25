@@ -1,0 +1,504 @@
+{
+  "when": "2026-12-21T13:54:01",
+  "model": "claude-opus-5-5",
+  "workload": "approval",
+  "live": false,
+  "effort": "low",
+  "budget": 0.1,
+  "assumptions": {
+    "resume_s": 0.5,
+    "code_write_overhead": 0.25,
+    "code_write_tokens": 300,
+    "ptc_prompt_tokens": 1200,
+    "summary_frac": 0.1,
+    "wait_turn_frac": 0.5,
+    "async_min_s": 2.0,
+    "chars_per_token": 4.0
+  },
+  "baseline": {
+    "lane": "baseline (all direct)",
+    "title": "baseline (all direct)",
+    "simulated": true,
+    "modes": {
+      "get_change_request": "direct",
+      "get_oncall": "direct",
+      "post_approval": "direct"
+    },
+    "status": "done",
+    "elapsed_s": 8.90907000000152,
+    "requests": 4,
+    "tool_calls": 3,
+    "usage": {
+      "input": 3723,
+      "output": 620,
+      "cache_read": 0,
+      "cache_write": 0
+    },
+    "cost_usd": 0.019846,
+    "answer": "Approved CR-2291 by bob (primary on-call, low risk). [SIMULATED]",
+    "grade": {
+      "correct": true,
+      "approve": true,
+      "bob": true
+    },
+    "error": "",
+    "log": [
+      "  1.6s  \ud83e\udde0 request 1: 1.6s (simulated)",
+      "  2.0s  \ud83d\udd27 get_change_request(CR-2291) 0.4s",
+      "  3.6s  \ud83e\udde0 request 2: 1.5s (simulated)",
+      "  3.9s  \ud83d\udd27 get_oncall(payments) 0.3s",
+      "  5.7s  \ud83e\udde0 request 3: 1.8s (simulated)",
+      "  6.2s  \ud83d\udd27 post_approval(CR-2291, bob, approve) 0.5s",
+      "  8.9s  \ud83e\udde0 request 4: 2.7s (simulated)"
+    ],
+    "spans": [
+      {
+        "kind": "model",
+        "label": "request 1",
+        "start": 8.166000043274835e-06,
+        "end": 1.618172416001471,
+        "req": 1,
+        "tokens_in": 900,
+        "tokens_out": 120,
+        "cost": 0.0042,
+        "ttft": 0.8,
+        "open": false
+      },
+      {
+        "kind": "tool",
+        "label": "get_change_request(CR-2291)",
+        "start": 1.6182065830034844,
+        "end": 2.028290125002968,
+        "name": "get_change_request",
+        "args": {
+          "cr_id": "CR-2291"
+        },
+        "issued": 1,
+        "mode": "direct",
+        "result": "{\"id\": \"CR-2291\", \"service\": \"payments\", \"change\": \"rollback to v4.1.3\", \"risk\": \"low\", \"requested_by\": \"alice\"}",
+        "consumed": 2,
+        "open": false
+      },
+      {
+        "kind": "model",
+        "label": "request 2",
+        "start": 2.028354208003293,
+        "end": 3.570474333002494,
+        "req": 2,
+        "tokens_in": 928,
+        "tokens_out": 120,
+        "cost": 0.004255999999999999,
+        "ttft": 0.7660515863431154,
+        "open": false
+      },
+      {
+        "kind": "tool",
+        "label": "get_oncall(payments)",
+        "start": 3.5705055000034918,
+        "end": 3.880583166002907,
+        "name": "get_oncall",
+        "args": {
+          "service": "payments"
+        },
+        "issued": 2,
+        "mode": "direct",
+        "result": "{\"primary\": \"bob\", \"secondary\": \"carol\"}",
+        "consumed": 3,
+        "open": false
+      },
+      {
+        "kind": "model",
+        "label": "request 3",
+        "start": 3.880622625001706,
+        "end": 5.68076983300125,
+        "req": 3,
+        "tokens_in": 938,
+        "tokens_out": 120,
+        "cost": 0.004276,
+        "ttft": 0.8,
+        "open": false
+      },
+      {
+        "kind": "tool",
+        "label": "post_approval(CR-2291, bob, approve)",
+        "start": 5.680857208000816,
+        "end": 6.1835158330031845,
+        "name": "post_approval",
+        "args": {
+          "cr_id": "CR-2291",
+          "approver": "bob",
+          "decision": "approve"
+        },
+        "issued": 3,
+        "mode": "direct",
+        "result": "{\"recorded\": true, \"cr\": \"CR-2291\", \"decision\": \"approve\", \"approver\": \"bob\"}",
+        "consumed": 4,
+        "open": false
+      },
+      {
+        "kind": "model",
+        "label": "request 4",
+        "start": 6.183605666003132,
+        "end": 8.90896741600227,
+        "req": 4,
+        "tokens_in": 957,
+        "tokens_out": 260,
+        "cost": 0.007114,
+        "ttft": 0.8,
+        "open": false
+      }
+    ]
+  },
+  "tuned": null,
+  "analysis": {
+    "breakdown": [
+      {
+        "component": "model",
+        "spent_s": 7.69,
+        "critical_s": 7.69,
+        "share_of_wall": 0.863
+      },
+      {
+        "component": "get_change_request",
+        "spent_s": 0.41,
+        "critical_s": 0.41,
+        "share_of_wall": 0.046
+      },
+      {
+        "component": "get_oncall",
+        "spent_s": 0.31,
+        "critical_s": 0.31,
+        "share_of_wall": 0.035
+      },
+      {
+        "component": "post_approval",
+        "spent_s": 0.5,
+        "critical_s": 0.5,
+        "share_of_wall": 0.056
+      }
+    ],
+    "causal": [
+      {
+        "component": "model",
+        "speedup": 0,
+        "task_speedup": 0.0
+      },
+      {
+        "component": "model",
+        "speedup": 0.1,
+        "task_speedup": 0.0863
+      },
+      {
+        "component": "model",
+        "speedup": 0.2,
+        "task_speedup": 0.1725
+      },
+      {
+        "component": "model",
+        "speedup": 0.3,
+        "task_speedup": 0.2588
+      },
+      {
+        "component": "model",
+        "speedup": 0.4,
+        "task_speedup": 0.3451
+      },
+      {
+        "component": "model",
+        "speedup": 0.5,
+        "task_speedup": 0.4314
+      },
+      {
+        "component": "model",
+        "speedup": 0.6,
+        "task_speedup": 0.5176
+      },
+      {
+        "component": "model",
+        "speedup": 0.7,
+        "task_speedup": 0.6039
+      },
+      {
+        "component": "model",
+        "speedup": 0.8,
+        "task_speedup": 0.6902
+      },
+      {
+        "component": "model",
+        "speedup": 0.9,
+        "task_speedup": 0.7765
+      },
+      {
+        "component": "model",
+        "speedup": 1.0,
+        "task_speedup": 0.8627
+      },
+      {
+        "component": "get_change_request",
+        "speedup": 0,
+        "task_speedup": 0.0
+      },
+      {
+        "component": "get_change_request",
+        "speedup": 0.1,
+        "task_speedup": 0.0046
+      },
+      {
+        "component": "get_change_request",
+        "speedup": 0.2,
+        "task_speedup": 0.0092
+      },
+      {
+        "component": "get_change_request",
+        "speedup": 0.3,
+        "task_speedup": 0.0138
+      },
+      {
+        "component": "get_change_request",
+        "speedup": 0.4,
+        "task_speedup": 0.0184
+      },
+      {
+        "component": "get_change_request",
+        "speedup": 0.5,
+        "task_speedup": 0.023
+      },
+      {
+        "component": "get_change_request",
+        "speedup": 0.6,
+        "task_speedup": 0.0276
+      },
+      {
+        "component": "get_change_request",
+        "speedup": 0.7,
+        "task_speedup": 0.0322
+      },
+      {
+        "component": "get_change_request",
+        "speedup": 0.8,
+        "task_speedup": 0.0368
+      },
+      {
+        "component": "get_change_request",
+        "speedup": 0.9,
+        "task_speedup": 0.0414
+      },
+      {
+        "component": "get_change_request",
+        "speedup": 1.0,
+        "task_speedup": 0.046
+      },
+      {
+        "component": "get_oncall",
+        "speedup": 0,
+        "task_speedup": 0.0
+      },
+      {
+        "component": "get_oncall",
+        "speedup": 0.1,
+        "task_speedup": 0.0035
+      },
+      {
+        "component": "get_oncall",
+        "speedup": 0.2,
+        "task_speedup": 0.007
+      },
+      {
+        "component": "get_oncall",
+        "speedup": 0.3,
+        "task_speedup": 0.0104
+      },
+      {
+        "component": "get_oncall",
+        "speedup": 0.4,
+        "task_speedup": 0.0139
+      },
+      {
+        "component": "get_oncall",
+        "speedup": 0.5,
+        "task_speedup": 0.0174
+      },
+      {
+        "component": "get_oncall",
+        "speedup": 0.6,
+        "task_speedup": 0.0209
+      },
+      {
+        "component": "get_oncall",
+        "speedup": 0.7,
+        "task_speedup": 0.0244
+      },
+      {
+        "component": "get_oncall",
+        "speedup": 0.8,
+        "task_speedup": 0.0278
+      },
+      {
+        "component": "get_oncall",
+        "speedup": 0.9,
+        "task_speedup": 0.0313
+      },
+      {
+        "component": "get_oncall",
+        "speedup": 1.0,
+        "task_speedup": 0.0348
+      },
+      {
+        "component": "post_approval",
+        "speedup": 0,
+        "task_speedup": 0.0
+      },
+      {
+        "component": "post_approval",
+        "speedup": 0.1,
+        "task_speedup": 0.0056
+      },
+      {
+        "component": "post_approval",
+        "speedup": 0.2,
+        "task_speedup": 0.0113
+      },
+      {
+        "component": "post_approval",
+        "speedup": 0.3,
+        "task_speedup": 0.0169
+      },
+      {
+        "component": "post_approval",
+        "speedup": 0.4,
+        "task_speedup": 0.0226
+      },
+      {
+        "component": "post_approval",
+        "speedup": 0.5,
+        "task_speedup": 0.0282
+      },
+      {
+        "component": "post_approval",
+        "speedup": 0.6,
+        "task_speedup": 0.0339
+      },
+      {
+        "component": "post_approval",
+        "speedup": 0.7,
+        "task_speedup": 0.0395
+      },
+      {
+        "component": "post_approval",
+        "speedup": 0.8,
+        "task_speedup": 0.0451
+      },
+      {
+        "component": "post_approval",
+        "speedup": 0.9,
+        "task_speedup": 0.0508
+      },
+      {
+        "component": "post_approval",
+        "speedup": 1.0,
+        "task_speedup": 0.0564
+      }
+    ],
+    "what_if": [
+      {
+        "tool": "get_change_request",
+        "mode": "code",
+        "wall_delta_s": 0.4,
+        "cost_delta_pct": 77.8,
+        "requests_delta": 0,
+        "verdict": "no gain"
+      },
+      {
+        "tool": "get_change_request",
+        "mode": "async",
+        "verdict": "skipped: faster than 2.0s"
+      },
+      {
+        "tool": "get_oncall",
+        "mode": "code",
+        "wall_delta_s": 0.39,
+        "cost_delta_pct": 78.4,
+        "requests_delta": 0,
+        "verdict": "no gain"
+      },
+      {
+        "tool": "get_oncall",
+        "mode": "async",
+        "verdict": "skipped: faster than 2.0s"
+      },
+      {
+        "tool": "post_approval",
+        "mode": "code",
+        "verdict": "blocked: side effect"
+      },
+      {
+        "tool": "post_approval",
+        "mode": "async",
+        "verdict": "blocked: side effect"
+      }
+    ],
+    "deps": [
+      {
+        "from": "get_change_request",
+        "to": "get_oncall",
+        "via": "payments"
+      },
+      {
+        "from": "get_change_request",
+        "to": "post_approval",
+        "via": "CR-2291"
+      },
+      {
+        "from": "get_oncall",
+        "to": "post_approval",
+        "via": "bob"
+      }
+    ]
+  },
+  "plan": {
+    "modes": {},
+    "baseline": {
+      "wall": 8.908613166000578,
+      "requests": 4,
+      "sampled": 4,
+      "tin": 3723,
+      "tout": 620,
+      "cost": 0.019846,
+      "waits": 0
+    },
+    "predicted": {
+      "wall": 8.908613166000578,
+      "requests": 4,
+      "sampled": 4,
+      "tin": 3723,
+      "tout": 620,
+      "cost": 0.019846,
+      "waits": 0
+    },
+    "steps": [
+      {
+        "change": "baseline (all direct)",
+        "wall": 8.908613166000578,
+        "requests": 4,
+        "sampled": 4,
+        "tin": 3723,
+        "tout": 620,
+        "cost": 0.019846,
+        "waits": 0
+      }
+    ],
+    "searched": 4,
+    "search": "exhaustive",
+    "cost_budget": 0.1
+  },
+  "config_diff": "{\n  \"tools\": {}\n}",
+  "measured_baseline": {
+    "wall": 8.90907000000152,
+    "requests": 4,
+    "tin": 3723,
+    "cost": 0.019846,
+    "correct": true
+  },
+  "measured_tuned": null,
+  "prediction_error": null
+}

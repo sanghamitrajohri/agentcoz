@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AgentCoz demo write-up</title>
+<meta name="claude:search" content="A write-up of AgentCoz, an autotuner that profiles an AI agent's tool calls, decides which tools should run directly, from code or in the background, predicts the gain and checks it with live runs. It covers the problem, an on-call incident triage use case, how the tool works, measured results including failures, and limits. Black and white page with a mint panel and a two-lane timeline chart; a project explainer or demo brief.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0b0b0b,#f2f2f2);--soft:light-dark(#555,#a8a8a8);--line:light-dark(#e4e4e4,#262626);--mint:#b8f5d0;--field:light-dark(#b8f5d0,#0f2a1c);--fieldink:light-dark(#0b0b0b,#b8f5d0);--claude:light-dark(#0b0b0b,#f2f2f2);--tool:light-dark(#9a9a9a,#6a6a6a);--slow:light-dark(#1f9d5c,#b8f5d0);--idle:light-dark(#f1f1f1,#161616)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.6vw,52px);font-weight:700}
+h2{font-size:clamp(24px,3vw,34px);font-weight:700;margin-bottom:14px}
+h3{font-size:19px;font-weight:600;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+nav.scroll{display:flex;gap:18px;white-space:nowrap;border-bottom:1px solid var(--line);padding-block:12px;font-size:14px}
+nav a{color:var(--soft);text-decoration:none}nav a:hover{color:var(--ink)}
+.scroll{overflow-x:auto}.scroll a{flex:none}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);min-height:min(78vh,720px)}
+.hero .l{background:var(--field);color:var(--fieldink);padding:clamp(28px,4vw,56px) max(5vw,16px);display:flex;flex-direction:column;justify-content:space-between;gap:28px}
+.hero .r{padding:clamp(28px,4vw,56px) max(5vw,16px);display:flex;flex-direction:column;justify-content:center;gap:16px}
+.lede{font-size:18px;max-width:48ch}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.big b{display:block;font:700 clamp(30px,4vw,46px)/1 "Space Grotesk",sans-serif}
+.big span{font-size:14px;display:block;margin-top:6px}
+.lane{margin-bottom:22px}
+.lane h3{display:flex;justify-content:space-between;gap:12px;font-size:16px}
+.lane h3 em{font-style:normal;font-weight:600}
+.row{display:grid;grid-template-columns:86px minmax(0,1fr);align-items:center;gap:10px;margin:6px 0;font-size:13px;color:var(--soft)}
+.track{position:relative;height:22px;background:var(--idle);border-radius:4px;overflow:hidden}
+.seg{position:absolute;top:2px;bottom:2px;border-radius:3px}
+.seg.m{background:var(--claude)}.seg.t{background:var(--tool)}.seg.s{background:var(--slow)}
+.seg.h{background:repeating-linear-gradient(45deg,transparent 0 5px,var(--tool) 5px 6px);opacity:.7}
+.axis{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;font-size:13px;color:var(--soft)}
+.axis div:last-child{display:flex;justify-content:space-between}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--soft);margin-top:6px}
+.key i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.cap{font-size:14px;color:var(--soft);max-width:60ch}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(20px,3vw,48px)}
+.steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:2px;background:var(--line);border:1px solid var(--line)}
+.steps li{background:var(--bg);padding:18px}
+.steps li b{font-family:"Space Grotesk",sans-serif;font-size:17px;display:block;margin-bottom:4px}
+.steps li p{font-size:15px;color:var(--soft);margin:0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--soft)}
+td.good{background:var(--field);color:var(--fieldink);font-weight:600}
+.bars{display:grid;gap:10px;max-width:640px}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 64px;gap:12px;align-items:center;font-size:14px}
+.bar .t{height:16px;background:var(--idle);border-radius:3px;position:relative}
+.bar .t div{position:absolute;inset:0 auto 0 0;background:var(--claude);border-radius:3px}
+.bar .t div.hl{background:var(--slow)}
+.bar b{font-weight:600;text-align:right}
+.fix{border-top:2px solid var(--ink);padding-top:14px}
+.fix h3{font-size:18px}
+.fix p{font-size:15px}
+.dark{background:#000;color:#f2f2f2}
+.dark p{color:#cfcfcf}
+.dark .q{font:600 clamp(22px,3vw,32px)/1.2 "Space Grotesk",sans-serif;color:var(--mint);max-width:30ch;margin-bottom:18px}
+ul.plain{margin:0;padding-left:20px}ul.plain li{margin-bottom:8px;max-width:68ch}
+.note{font-size:13px;color:var(--soft)}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr);min-height:0}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}.bar{grid-template-columns:110px minmax(0,1fr) 52px}.row,.axis{grid-template-columns:64px minmax(0,1fr)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="hero">
+  <div class="l">
+    <div>
+      <h1>AgentCoz tells you which tool calls to change, then proves it live</h1>
+      <p class="lede" style="margin-top:18px">An autotuner for AI agents. It profiles how an agent uses its tools, chooses how each tool should run, predicts the gain and checks the prediction against real runs.</p>
+    </div>
+    <div class="big">
+      <div><b>1.07×</b><span>faster on the incident agent, in every clean run</span></div>
+      <div><b>2.4%</b><span>average error of its time predictions there</span></div>
+      <div><b>8%</b><span>of a CI run lost to a tool bug it found</span></div>
+    </div>
+  </div>
+  <div class="r">
+    <h3 style="font-size:20px">Same agent, same answer. Only the load test changed.</h3>
+    <div id="lanes"></div>
+    <div class="key">
+      <span><i style="background:var(--claude)"></i>Claude thinking</span>
+      <span><i style="background:var(--tool)"></i>quick tools</span>
+      <span><i style="background:var(--slow)"></i>20 s load test</span>
+      <span><i style="background:repeating-linear-gradient(45deg,transparent 0 3px,var(--tool) 3px 4px)"></i>waiting for it</span>
+    </div>
+    <p class="cap">One real pair from the evaluation (Claude Opus 5.5). Before, Claude sits idle while the load test runs. With the test in the background, Claude finishes its other checks in the meantime.</p>
+  </div>
+</header>
+
+<nav class="scroll band" style="padding-block:12px" aria-label="Sections">
+  <a href="#problem">Problem</a><a href="#usecase">Use case</a><a href="#solution">Solution</a><a href="#results">Results</a><a href="#failures">Failures and fixes</a><a href="#why">Why it matters</a><a href="#limits">Limits</a>
+</nav>
+
+<section class="band" id="problem"><div class="wrap two">
+  <div>
+    <h2>Agents spend their time waiting on tools</h2>
+    <p>An AI agent works by calling tools: get the metrics, list the deploys, run the test. Every call is a round trip. Claude thinks, asks for a tool, waits for the answer, then thinks again. A real agent makes dozens of these, and the waiting is where the time and money go.</p>
+  </div>
+  <div>
+    <h2>New ways to call tools, no guide to using them</h2>
+    <p><strong>Programmatic calling:</strong> Claude writes a small script that calls many tools at once, so bulky results never enter its context.</p>
+    <p><strong>Async tools:</strong> a slow tool runs in the background while Claude keeps working.</p>
+    <p>Neither always helps. Programmatic calling costs more on simple tasks. Async only helps when Claude has other work to do meanwhile. Choose wrong and the agent gets slower and more expensive, so today developers guess. We found no tool that measures an agent and says which tools to change.</p>
+  </div>
+</div></section>
+
+<section class="band" id="usecase" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>The use case: an on-call incident agent</h2>
+  <p>It is 2 pm and checkout is slow. The agent checks 8 services, reads metrics, looks at deploys and database migrations, runs a 20-second load test and finds the culprit: a bad <code>payments</code> release. Then it recommends a rollback. In an incident, every second the agent takes is a second of outage.</p>
+  <p>The engineer's real question: <em>should I switch my tools to programmatic or async calling, which ones, will it really be faster, and what will it cost?</em></p>
+  <div class="two" style="margin-top:22px">
+    <div class="fix"><h3>Approval agent</h3><p>One of its tools writes data. The right answer is "change nothing", and that tool must never be touched.</p></div>
+    <div class="fix"><h3>CI-triage agent</h3><p>A failing build with one real bug and two flaky tests. The optimizer had never seen it before the test.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="solution" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>The solution: profile, predict, apply, verify</h2>
+  <p style="margin-bottom:22px">AgentCoz is named after Coz, a causal profiler for ordinary programs that asks "what would actually speed this up?" rather than "where is time spent?".</p>
+  <ul class="steps" id="steps"></ul>
+</div></section>
+
+<section class="band" id="results" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Results from real runs</h2>
+  <p>Claude Opus 5.5. The rules for judging success were written down and locked before the test runs. Every result is kept, failures included.</p>
+  <div class="scroll" style="margin:18px 0 30px">
+    <table class="stack">
+      <thead><tr><th>Agent</th><th>AgentCoz said</th><th>What happened</th><th>Verdict</th></tr></thead>
+      <tbody id="res"></tbody>
+    </table>
+  </div>
+  <h3>Predicted cost vs measured cost, after the fix</h3>
+  <p class="cap">Ratio of tuned cost to baseline cost, priced as a deployed agent with a warm prompt cache. Incident: all 4 clean pairs. CI: the 2 pairs where Claude kept its plan.</p>
+  <div class="bars" id="bars"></div>
+</div></section>
+
+<section class="band" id="failures" style="border-top:1px solid var(--line)"><div class="wrap">
+  <h2>Where it failed, and what that exposed</h2>
+  <p>On the unseen CI agent it recommended running the slow test in the background, and the agent took about 12% longer in all 5 runs. The saved runs showed three causes.</p>
+  <div class="two" style="margin-top:22px" id="fixes"></div>
+  <p class="note" style="margin-top:22px">These fixes were designed after seeing the CI runs, so CI no longer counts as an unseen test. They have been checked on the saved data only; a fresh unseen workflow is the next live test.</p>
+</div></section>
+
+<section class="band dark" id="why"><div class="wrap two">
+  <div>
+    <p class="q">The features exist. Nobody knows when to use them. AgentCoz tells you, proves it, and says no when nothing helps.</p>
+  </div>
+  <div>
+    <ul class="plain">
+      <li><strong>Faster, cheaper agents without a better model,</strong> just by changing how tools are called.</li>
+      <li><strong>No guessing:</strong> a recommendation, a prediction, and a live run that confirms or refutes it.</li>
+      <li><strong>It knows when to say no,</strong> and it catches its own wrong predictions.</li>
+      <li><strong>It finds broken tool designs</strong> that slow agents down and that no settings change can fix.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band" id="limits"><div class="wrap">
+  <h2>Limits</h2>
+  <ul class="plain">
+    <li>Small samples: 5 baseline/tuned pairs per agent, on three agents.</li>
+    <li>The fixes for the CI failure are not yet tested on a new, unseen agent.</li>
+    <li>It assumes Claude keeps roughly the same plan when tools change. The live check exists to catch when it does not.</li>
+    <li>Data flow is inferred by matching values between tool results and later calls, so it can find false links. Those make it more cautious, not less.</li>
+  </ul>
+</div></section>
+
+<script>
+{
+  const runs = {
+    before: {wall: 31.64, spans: [["m",0,.62],["t",.62,.92],["m",.92,2.67],["t",2.67,3.28],["m",3.28,6.1],["t",6.1,7.31],["s",6.1,26.1],["m",26.1,27.45],["t",27.45,28.15],["m",28.15,31.64]]},
+    after: {wall: 30.0, spans: [["m",0,.65],["t",.65,.95],["m",.95,2.92],["t",2.92,3.53],["m",3.53,5.86],["t",5.86,7.07],["s",5.86,25.87],["m",7.07,8.2],["t",8.2,8.9],["m",8.9,9.67],["h",9.67,25.87],["m",25.87,30.0]]}
+  };
+  const max = 32;
+  const seg = ([k,a,b]) => `<div class="seg ${k}" style="left:${a/max*100}%;width:${Math.max((b-a)/max*100,.4)}%"></div>`;
+  const lane = (name, r) => {
+    const rows = [["Claude", s => s[0]==="m" || s[0]==="h"], ["Tools", s => s[0]==="t"], ["Load test", s => s[0]==="s"]];
+    return `<div class="lane"><h3><span>${name}</span><em>${r.wall.toFixed(1)} s</em></h3>` +
+      rows.map(([l,f]) => `<div class="row"><div>${l}</div><div class="track">${r.spans.filter(f).map(seg).join("")}</div></div>`).join("") + `</div>`;
+  };
+  document.getElementById("lanes").innerHTML =
+    lane("Before: every tool call blocks", runs.before) +
+    lane("After: load test runs in the background", runs.after) +
+    `<div class="axis"><div></div><div><span>0 s</span><span>8</span><span>16</span><span>24</span><span>32 s</span></div></div>`;
+
+  const steps = [
+    ["Record", "Run the agent normally a few times and log every request and tool call with timings."],
+    ["Find the critical path", "Which steps the total time actually waits on. A tool can take 40% of the time and still not matter."],
+    ["Infer data flow", "Which results feed which calls, found automatically: the deploy version is what the load test needs."],
+    ["Predict", "Replay the run with each tool direct, programmatic or async, and estimate time and cost for every combination."],
+    ["Plan", "Pick the fastest plan within a cost budget that wins in every recorded run. Tools that write data never change."],
+    ["Verify live", "Apply the plan, run the agent again and compare predicted with measured."],
+    ["Learn", "When a prediction misses, measure why, correct the model and plan again."],
+    ["Find broken tools", "Flag tools that fail and force Claude to retry, with the time and tokens each retry costs."]
+  ];
+  document.getElementById("steps").innerHTML = steps.map(([t,d]) => `<li><b>${t}</b><p>${d}</p></li>`).join("");
+
+  const res = [
+    ["Incident (seen)", "Run the load test in the background", "Faster in every run: 1.07× ± 0.02 over 4 clean pairs; time predictions within 2.4%; answers correct", "Worked", true],
+    ["Approval", "Leave it as it is", "Same verdict in 3 of 3 runs; the data-writing tool was never touched", "Worked", true],
+    ["Incident, first try", "Use programmatic calling everywhere", "Predicted 15% faster, measured 10% slower. It measured the hidden overhead and corrected itself", "Missed, then self-corrected", false],
+    ["CI triage (unseen)", "Run the slow test in the background", "Took about 12% longer in all 5 runs; answers still correct", "Failed", false]
+  ];
+  document.getElementById("res").innerHTML = res.map(([a,b,c,d,g]) => `<tr><td><strong>${a}</strong></td><td>${b}</td><td>${c}</td><td class="${g?"good":""}">${d}</td></tr>`).join("");
+
+  const bars = [
+    ["Incident, predicted", 1.061, true], ["Incident, measured", 1.055, false],
+    ["CI, predicted", 1.044, true], ["CI, measured", 1.049, false]
+  ];
+  document.getElementById("bars").innerHTML = bars.map(([l,v,h]) =>
+    `<div class="bar"><span>${l}</span><div class="t"><div class="${h?"hl":""}" style="width:${(v-1)/0.1*100}%"></div></div><b>+${((v-1)*100).toFixed(1)}%</b></div>`).join("") +
+    `<p class="note">Bar length: extra cost from 0% to +10%. Measured values are medians.</p>`;
+
+  const fixes = [
+    ["It trusted an average", "Two of three practice runs said the change would help; one said it would not. The planner used the median and missed the disagreement. Now a change must help in every recorded run. On the saved data, the incident plan stays and CI becomes \"leave it alone\", the right call."],
+    ["Its cost estimate measured cache luck", "The bill swings up to 2× depending on whether the previous run left the prompt cache warm. Costs are now priced as a deployed agent with a warm cache, including the 189 tokens the wait tool adds to every request. Predicted and measured now agree within about 3% when Claude keeps its plan."],
+    ["It found a real tool bug", "The CI logs print full test ids, but the history tool accepts only short names. In 8 of 13 runs Claude got an error and retried, wasting about 2.6 s (8% of the run) and 13,000 input tokens each time. AgentCoz now reports failed-then-retried calls as a tool to fix."]
+  ];
+  document.getElementById("fixes").innerHTML = fixes.map(([t,d]) => `<div class="fix"><h3>${t}</h3><p>${d}</p></div>`).join("");
+}
+</script>
+</body>
+</html>

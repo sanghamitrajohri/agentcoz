@@ -1,0 +1,92 @@
+{
+ "workload": "incident",
+ "plan_that_ran": {
+  "run_load_test": "async"
+ },
+ "measured_speedup_median": 1.0637756785120156,
+ "v2_plan": {
+  "run_load_test": "async"
+ },
+ "v3_plan": {
+  "run_load_test": "async"
+ },
+ "v3_per_profile_gain_s": [
+  1.64,
+  1.99,
+  1.78
+ ],
+ "v3_rejected_not_robust": [],
+ "v2_predicted_cost_ratio": 1.0353700009409286,
+ "v3_predicted_cost_ratio": 1.061,
+ "measured_billed_cost_ratio": [
+  1.248,
+  1.122,
+  1.773,
+  1.013
+ ],
+ "measured_steady_cost_ratio": [
+  1.048,
+  1.065,
+  1.036,
+  1.061
+ ]
+}
+{
+ "workload": "ci",
+ "plan_that_ran": {
+  "reproduce_test": "async"
+ },
+ "measured_speedup_median": 0.9091865327003458,
+ "v2_plan": {
+  "reproduce_test": "async"
+ },
+ "v3_plan": {},
+ "v3_per_profile_gain_s": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "v3_rejected_not_robust": [
+  {
+   "reproduce_test": "async"
+  },
+  {
+   "get_job_log": "code",
+   "get_test_history": "code",
+   "reproduce_test": "async"
+  },
+  {
+   "get_job_log": "code",
+   "get_pipeline": "code",
+   "reproduce_test": "async"
+  },
+  {
+   "get_code_owner": "code",
+   "get_job_log": "code",
+   "get_test_history": "code",
+   "reproduce_test": "async"
+  },
+  {
+   "get_code_owner": "code",
+   "get_job_log": "code",
+   "get_pipeline": "code",
+   "reproduce_test": "async"
+  }
+ ],
+ "v2_predicted_cost_ratio": 1.0281719999509618,
+ "v3_predicted_cost_ratio": 1.044,
+ "measured_billed_cost_ratio": [
+  2.442,
+  1.445,
+  1.098,
+  1.335,
+  1.391
+ ],
+ "measured_steady_cost_ratio": [
+  1.051,
+  1.216,
+  1.047,
+  1.167,
+  1.187
+ ]
+}

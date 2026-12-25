@@ -1,0 +1,41 @@
+{
+  "version": 2,
+  "constants": {
+    "resume_s": 0.77,
+    "max_code_chain": 2,
+    "code_write_s": 2.66,
+    "code_write_tokens": 300,
+    "ptc_prompt_tokens": 3788,
+    "summary_frac": 0.1,
+    "wait_turn_frac": 0.5,
+    "async_min_s": 2.0,
+    "chars_per_token": 4.0,
+    "cost_bias": 0.2902
+  },
+  "measured_here": {
+    "cost_bias": 0.2902
+  },
+  "previous": "calibration.json",
+  "provenance": {
+    "phase": "0",
+    "protocol": "PROTOCOL_V2.md",
+    "source": "experiment-20261221-143052.json",
+    "source_sha256": "26bc3be576c6ee465a8657911f7bc7c885993e302ac5f6b5b0f9b5b1ef4f33e8",
+    "policy_applied_retroactively": true,
+    "pairs_used": [
+      1,
+      2,
+      3,
+      5
+    ],
+    "pairs_excluded_as_outliers": [
+      4
+    ],
+    "hashes": {
+      "OUTLIER_POLICY.md": "3ba768c3c90e723419069b02e51f7414441cbc2b90ea0d8836a928a81650fa54",
+      "PROTOCOL_V2.md": "c067325a7e39849245fddc08b770c9fee77ac725cc8be97a74233785b64e38d4",
+      "workload_ci.py": "05f6a8f6ed4d50e4392596610c9fb044e472cdf3bb40a869661ef9cc2f578cae",
+      "policy_version": 1
+    }
+  }
+}
