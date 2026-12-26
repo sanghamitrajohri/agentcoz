@@ -1,5 +1,7 @@
 # AgentCoz: an autotuner for agent tool calls
 
+> **New here?** Run `.venv/bin/streamlit run demo.py` for a plain-language walkthrough built from the saved runs (no API key needed). The full record of every experiment is in [ARCHIVE.md](ARCHIVE.md).
+
 **Profile an agent once. AgentCoz tells you which tool calls should run as code, which should run
 async, and which to leave alone. It predicts the gain, applies the change, and re-runs the agent to
 check its own prediction.**
