@@ -38,7 +38,7 @@ BODY = r"""\documentclass[10pt]{article}
 \usepackage{microtype}
 \usepackage{graphicx,booktabs,tabularx,array,enumitem,xcolor}
 \usepackage[font=small,labelsep=colon,skip=6pt]{caption}
-\usepackage{algorithm,algpseudocode}
+\usepackage{algorithm,algpseudocode,float}
 \usepackage[hyphens]{url}
 \usepackage[colorlinks,linkcolor=black,citecolor=black,urlcolor={rgb:red,0;green,0;blue,0.55}]{hyperref}
 \usepackage{fancyhdr}
@@ -94,7 +94,9 @@ a held-out refund-investigation agent that the optimizer had never seen, the cho
 \textbf{<<ref_sp>>} faster, faster in \textbf{<<ref_faster>>} paired runs, with answers still correct and
 \textbf{<<ref_steady>>} steady-state cost; the time prediction was <<ref_err>> off, missing our pre-registered 10\%
 target. We also report a failure on an earlier unseen agent, trace it to three causes (one of them a bug in a
-tool's input contract, which AgentCoz now detects), and release all code, protocols and raw runs.
+tool's input contract, which AgentCoz now detects). Finally, we show that the optimization can change the agent
+itself: calling tools from code led Claude to make 16 calls where it had made 5. We pose reliable optimization
+under such behaviour shifts as an open problem, and release all code, protocols and raw runs.
 \end{quote}
 
 \section{Introduction}
@@ -107,15 +109,19 @@ other work, and a \texttt{wait} tool collects the result when it is needed.
 
 Neither mechanism is free. Programmatic calling adds a code-writing step and extra prompt tokens on every request;
 an asynchronous tool helps only if the model has independent work to do while it runs, and otherwise adds an extra
-exchange (Figure~\ref{fig:problem}). Whether a given tool should be called directly, from code or in the
+exchange (Figure~\ref{fig:problem}). Anthropic's own measurements show both outcomes: programmatic calling cut
+billed input tokens by roughly 38\% on one agent and cost roughly 8\% more on another, and the documentation
+advises developers to measure their own traffic before enabling it~\cite{ptcdocs}. Whether a given tool should be called directly, from code or in the
 background therefore depends on the agent's dependency structure and timings. Today that choice is made by
-guesswork (Figure~\ref{fig:thennow}). We found no tool that makes it from data, so we built one.
+guesswork (Figure~\ref{fig:thennow}). AgentCoz automates the measurement and the decision.
 
 \textbf{Contributions.} (1)~A trace model and replay engine that predicts an agent's time and cost under any
 assignment of per-tool execution modes. (2)~A planner that recommends a change only if it wins in every recorded
 run within a cost budget, and never changes tools with side effects. (3)~A closed loop that verifies each
 recommendation live and recalibrates from misses. (4)~Detection of tool-contract bugs that force retries. (5)~A
-pre-registered evaluation on held-out agents, with every result, including failures, published.
+pre-registered evaluation on held-out agents, with every result, including failures, published. (6)~Evidence
+that the optimization changes the agent's behaviour, and a research question that follows from it
+(Section~\ref{sec:behaviour}). Section~\ref{sec:related} separates what we reuse from prior work and what is new.
 
 \begin{figure}[t]
 \centering\includegraphics[width=\textwidth]{fig_then_now.pdf}
@@ -125,29 +131,70 @@ budget, and checks the prediction live.}
 \label{fig:thennow}
 \end{figure}
 
-\section{Related work}
-Agent observability platforms record traces, latency and cost. Critical-path profilers for agents, such as
-Agency~\cite{agency}, toolgraph-profiler~\cite{toolgraph} and agent-trace~\cite{agenttrace}, show where time goes.
-Speculative tool calling~\cite{specptc,spec2} hides latency by starting likely calls early, applied uniformly.
-Tool-description optimizers such as AT-AT~\cite{atat} tune how tools are described to the model. Coz~\cite{coz}
-introduced causal profiling for ordinary programs: asking what would speed a program up, not where its time is
-spent. Table~\ref{tab:related} summarises what each line of work does; our reading is from a search on 21 December
-2026, and ``--'' means we did not find the capability, not that it is impossible.
+\section{Related work and the gap}\label{sec:related}
+Research on making agents faster and cheaper without changing the model addresses four questions
+(Figure~\ref{fig:landscape}).
+
+\begin{figure}[t]
+\centering\includegraphics[width=0.92\textwidth]{fig_landscape.pdf}
+\caption{Where AgentCoz sits. Profilers measure; execution techniques make work run faster; a decision layer
+chooses which technique to apply to a given workload; verification checks the predicted gain. Black chips are
+AgentCoz. Other systems also work in the decision layer, with different decision variables.}
+\label{fig:landscape}
+\end{figure}
+
+\textbf{Where does the time go?} TraceLab~\cite{tracelab} releases and characterises about 4,300 coding-agent
+sessions with roughly 430,000 tool calls from everyday use of Claude Code and Codex. Agency~\cite{agency} analyses
+how cost accumulates in agent traces and interposes on existing harnesses to reduce tokens and model calls,
+reporting up to 35\% lower cost. toolgraph-profiler~\cite{toolgraph} and agent-trace~\cite{agenttrace} compute
+critical paths of agent runs.
+
+\textbf{How can the work run faster?} Model APIs now offer programmatic tool calling and asynchronous
+tools~\cite{ptcdocs}. PASTE~\cite{paste} predicts concrete tool calls from the session and executes them
+speculatively, lowering mean task completion time by 19--46\%; spec-PTC~\cite{specptc} and~\cite{spec2} also
+speculate on tool calls. ShadowTool~\cite{shadowtool} predicts tool dependencies in serverless workflows and
+advances work ahead of the agent's next decision. AWO~\cite{awo} mines recurring tool-call sequences into
+deterministic meta-tools. TracePar~\cite{tracepar} schedules independent trace steps in parallel, finding
+dependencies from explicit output references.
+
+\textbf{Which technique, for this workload?} This is the layer AgentCoz occupies, and it is not empty. Agent JIT
+Compilation~\cite{agentjit} chooses between serial, parallel and hedged execution for web agents from cached
+latency distributions. AgentPRO~\cite{agentpro} coordinates compiler optimizations over agent workflows using
+historical execution profiles and dependencies, with runtime guards, and reports 41.85\% lower token use on
+AppWorld. Tool-description optimizers such as AT-AT~\cite{atat} change how tools are presented to the model.
+Coz~\cite{coz} introduced causal, what-if profiling for ordinary programs, the idea our replay borrows.
+
+\textbf{Is the decision needed?} Anthropic reports that programmatic tool calling reduced billed input tokens by
+roughly 38\% on a 75-tool project-management benchmark, left scores unchanged but cost roughly 8\% more on
+$\tau^2$-bench, where each turn makes one or two sequential calls, and recommends measuring billed input tokens
+with and without it on representative traffic before enabling it broadly~\cite{ptcdocs}. AgentCoz automates
+that measurement, for asynchronous tools as well.
+
+\paragraph{The gap.} Table~\ref{tab:novelty} separates what we reuse from what we built. Automated selection of
+an execution strategy is not new in general~\cite{agentjit,agentpro}. What we did not find in the works above is
+the combination AgentCoz targets: choosing, \emph{per tool}, among the execution modes a model API exposes
+(direct, programmatic, asynchronous); predicting each choice counterfactually from recorded runs; accepting only
+choices that win in every run within a cost budget and without touching side-effect tools; and checking each
+recommendation live, recalibrating when it misses. Our reading rests on the papers' abstracts and project pages
+as of 25 December 2026, so this is a statement about what we found, not proof that the combination is
+unprecedented.
 
 \begin{table}[t]
-\caption{Capabilities compared.}\label{tab:related}
-\small\setlength{\tabcolsep}{3pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.3cm}CCCCCC@{}}
+\caption{What AgentCoz reuses and what it adds. ``Not found'' means not found in the works cited here.}\label{tab:novelty}
+\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.1cm}@{}}
 \toprule
-Approach & Shows where time goes & Predicts a change & Picks mode per tool & Verifies live & Can say ``no change'' & Flags contract bugs\\
+Component & Prior work & In AgentCoz\\
 \midrule
-Observability platforms & \yes & \no & \no & \no & \no & \no\\
-Agent critical-path profilers~\cite{agency,toolgraph,agenttrace} & \yes & \no & \no & \no & \no & \no\\
-Speculative tool calling \cite{specptc,spec2} & \no & \no & \no & \no & \no & \no\\
-Tool-description optimizers \cite{atat} & \no & \no & \no & \no & \no & \no\\
-Coz (programs, not agents) \cite{coz} & \yes & \yes & \no & \no & \no & \no\\
-\midrule
-\textbf{AgentCoz (this work)} & \yes & \yes & \yes & \yes & \yes & \yes\\
+Programmatic and asynchronous tool calls & Model API features~\cite{ptcdocs} & used as given\\
+Agent profiling and critical paths & TraceLab, Agency, toolgraph-profiler, agent-trace~\cite{tracelab,agency,toolgraph,agenttrace} & reused idea\\
+Tool dependency discovery & TracePar, from explicit output references~\cite{tracepar} & inferred from argument values\\
+Choosing an execution strategy & Agent JIT: serial / parallel / hedged~\cite{agentjit}; AgentPRO: compiler passes~\cite{agentpro} & \textbf{new variable:} per-tool API mode\\
+Counterfactual (what-if) prediction & Coz, for ordinary programs~\cite{coz} & \textbf{new:} replay of agent traces under each mode\\
+Constraints: cost budget, side-effect tools pinned, must win every run & not found & \textbf{new}\\
+Live verification and recalibration from misses & not found & \textbf{new}\\
+Detecting tool-contract bugs from retries & not found & \textbf{new}\\
+Combined into a closed-loop autotuner & -- & \textbf{central contribution}\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -349,6 +396,28 @@ On the refund agent the replay was optimistic by about 1.5--2\,s. The likely cau
 exchange costs a full model request in practice, while the replay assumes half of one. As the protocol requires,
 this was not changed after the fact; it is the first item of future work.
 
+\section{Discussion: the optimization changes the agent}\label{sec:behaviour}
+Classical program optimization assumes that the optimized program does the same work faster. Agents break that
+assumption. In the first live tune (Section~6.1), calling every tool from code changed Claude's strategy: with
+cheap calls it fetched metrics and deploys for all eight services, making 16 such calls where the baseline had
+made 5, and 21 tool calls in total instead of 11 (Figure~\ref{fig:behaviour}). Each call was cheaper, yet the run
+was slower. Under the asynchronous plans of Section~5 behaviour was stable: tool calls per run, baseline versus
+tuned, were 10.4 versus 10.0 (incident), 6 versus 6 (refund) and 16.2 versus 18 (CI).
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.72\textwidth]{fig_behaviour.pdf}
+\caption{First live tune, incident agent: tool calls per tool in one run. When every tool was called from code,
+Claude fetched metrics and deploys for all eight services (16 calls) instead of the 5 targeted calls of the
+baseline.}
+\label{fig:behaviour}
+\end{figure}
+
+AgentCoz currently catches this after the fact, through live verification and behaviour-shift flags. Predicting
+it in advance raises what we think is the central research question for this area: \emph{how can an agent be
+optimized reliably when the optimization itself can change what the agent does?} Directions include profiling
+briefly under each candidate mode before committing, modelling how the model's policy responds to cheaper calls,
+and preferring modes that do not change what the model sees.
+
 \section{Limitations}
 \begin{itemize}
 \item Small samples: five pairs per agent, one model, one effort level; tool latencies are simulated.
@@ -367,21 +436,38 @@ dependency structure. AgentCoz turns that choice into a measured decision: it pr
 recommends only changes that win in every recorded run, verifies them live and learns from its misses. On an agent
 it had never seen it chose a change that made the agent <<ref_sp>> faster in every run; its time prediction still
 needs work. Next steps are modelling the \texttt{wait} exchange as a full request, running the pipeline held-out
-agent, and measuring the saving from fixing the CI tool contract.
+agent, measuring the saving from fixing the CI tool contract, and predicting behaviour shifts
+(Section~\ref{sec:behaviour}) rather than only detecting them.
 
 \paragraph{Reproducibility.} Code, protocols (\texttt{PROTOCOL\_V2.md}, \texttt{PROTOCOL\_V3.md}), outlier policy,
 every raw run and the checksum manifests are in the repository. \texttt{demo.py} explains the results from saved
 runs without an API key; \texttt{walkthrough.py} shows each step's source beside its live output; this paper is
 rebuilt from the saved runs by \texttt{paper/build\_tex.py}. Total API spend for all experiments: about \$2.33.
 
-\begin{thebibliography}{9}\small
-\bibitem{agency} Agency: an open-source platform for debugging, profiling and analyzing AI agents (UC Berkeley),
-reported October 2026. \url{https://clawdbytes.com/article/2026-10-21-agency-open-source-platform-for-debugging-profiling-and-analyzing-ai-agents}
+\begin{thebibliography}{99}\small
+\bibitem{ptcdocs} Anthropic. Programmatic tool calling. Claude Platform documentation, accessed 25 December 2026.
+\url{https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling}
+\bibitem{tracelab} K.~Zhu, M.~Jacob, C.~Ma, Y.~Pan, S.~Wang, A.~Krishnamurthy and B.~Kasikci. TraceLab:
+Characterizing coding agent workloads for LLM serving. arXiv:2606.30560, 2026.
+\bibitem{agency} J.~Park, J.~Yu, E.~Zhou, T.~Hong, S.~Kim, Y.~Afifi, I.~Wong, I.~Stoica and A.~Cheung. System
+optimizations for cost-efficient agent harnesses. arXiv:2611.12122, 2026.
 \bibitem{toolgraph} toolgraph-profiler. \url{https://github.com/yashkhou/toolgraph-profiler}
 \bibitem{agenttrace} agent-trace. \url{https://github.com/neevseedani/agent-trace}
+\bibitem{paste} Y.~Sui, H.~Zhao, R.~Ma, Z.~He, H.~Wang, K.~Xu, K.~Chen, J.~Li and Y.~Yang. Parallelizing tool
+execution and LLM generation for low-latency agent serving. arXiv:2603.18897, 2026.
 \bibitem{specptc} A.~Zhang. Speculative programmatic tool calling (spec-PTC), 2026.
 \url{https://alexzhang13.github.io/blog/2026/spec-ptc/}
 \bibitem{spec2} arXiv:2512.15834. \url{https://arxiv.org/abs/2512.15834}
+\bibitem{shadowtool} S.~Zhou, W.~Long, H.~Lu, B.~Chong, Y.~Wang and F.~Guo. ShadowTool: Advancing serverless
+workflows ahead of agent decisions. arXiv:2612.04925, 2026.
+\bibitem{awo} S.~Abuzakuk, A.-M.~Kermarrec, R.~Sharma, R.~M.~Veski and M.~de~Vos. Optimizing agentic workflows
+using meta-tools. arXiv:2601.22037, 2026.
+\bibitem{tracepar} tracepar: dependency-aware parallel scheduling for LLM agent execution traces.
+\url{https://github.com/joelvarun/tracepar}
+\bibitem{agentjit} C.~Winston, R.~Y.~Wang, A.~Mirhoseini and C.~Kozyrakis. Agent JIT compilation for
+latency-optimizing web agent planning and scheduling. In \emph{ICML}, 2026. arXiv:2605.21470.
+\bibitem{agentpro} J.~Ren and Z.~Wang. AgentPRO: Coordinating compiler optimizations for LLM agent workflows.
+arXiv:2611.00628, 2026.
 \bibitem{atat} AT-AT. arXiv:2610.34679. \url{https://arxiv.org/abs/2610.34679}
 \bibitem{coz} C.~Curtsinger and E.~D.~Berger. Coz: Finding code that counts with causal profiling. In
 \emph{Proceedings of the 25th Symposium on Operating Systems Principles (SOSP)}, 2015.
@@ -392,9 +478,10 @@ reported October 2026. \url{https://clawdbytes.com/article/2026-10-21-agency-ope
 
 def main():
     TEX.mkdir(exist_ok=True)
-    for n in ("timeline_refund", "timeline_ci", "speedup", "prediction", "cost", "breakdown"):
+    for n in ("timeline_refund", "timeline_ci", "speedup", "prediction", "cost", "breakdown", "behaviour"):
         shutil.copy(HERE / "figures" / f"fig_{n}.pdf", TEX / f"fig_{n}.pdf")
-    for n, svg in (("problem", diagrams.problem()), ("then_now", diagrams.then_now()), ("arch", diagrams.architecture())):
+    for n, svg in (("problem", diagrams.problem()), ("then_now", diagrams.then_now()), ("arch", diagrams.architecture()),
+                   ("landscape", diagrams.landscape())):
         (TEX / f"fig_{n}.pdf").write_bytes(vlc.svg_to_pdf(svg))
     nums = build.numbers()
     src = re.sub(r"<<(\w+)>>", lambda m: esc(nums[m.group(1)]), BODY)

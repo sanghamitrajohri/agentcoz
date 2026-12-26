@@ -122,7 +122,26 @@ def fig_breakdown():
          .properties(width=520, height=alt.Step(22)), "fig_breakdown")
 
 
+def fig_behaviour():
+    """First live tune: tool calls per tool, all-direct baseline vs every tool called from code."""
+    import collections
+    d = load("tune-incident-20261221-141415.json")
+    rows = []
+    for key, label in (("baseline", "baseline (direct calls)"), ("tuned", "every tool called from code")):
+        c = collections.Counter(sp["name"] for sp in d[key]["spans"] if sp.get("kind") != "model" and sp.get("name"))
+        rows += [{"tool": t, "run": label, "calls": n} for t, n in c.items()]
+    df = pd.DataFrame(rows)
+    dom = ["baseline (direct calls)", "every tool called from code"]
+    order = df.groupby("tool")["calls"].sum().sort_values(ascending=False).index.tolist()
+    save(alt.Chart(df).mark_bar(cornerRadiusEnd=3, height=9).encode(
+        y=alt.Y("tool:N", title=None, sort=order), x=alt.X("calls:Q", title="tool calls in one run", axis=alt.Axis(tickMinStep=1)),
+        yOffset=alt.YOffset("run:N", sort=dom),
+        color=alt.Color("run:N", scale=alt.Scale(domain=dom, range=[GRAY, BLUE]), legend=alt.Legend(title=None)))
+         .properties(width=460, height=alt.Step(22)), "fig_behaviour")
+
+
 if __name__ == "__main__":
+    fig_behaviour()
     df = pair_rows()
     fig_timeline("fig_timeline_refund", "v3-refund-20261221-211008.json", 1)
     fig_timeline("fig_timeline_ci", "v2-ci-20261221-150627.json", 1)

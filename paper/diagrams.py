@@ -190,3 +190,41 @@ profiling runs <i>K</i>; verification pairs <i>N</i></li>
 <li><b>if</b> prediction error &gt; tolerance: measure the overheads behind the miss; save calibration version <i>v</i>+1</li>
 <li><b>report</b> speed-up, cost, correctness, and wasted retries (a tool-contract bug signal)</li>
 </ol></div>"""
+
+
+# ---------------------------------------------------------------- landscape of related work
+def landscape():
+    layers = [
+        ("Measure", "Where does the time go?", "#f6f6f6", "#b5b5b5",
+         [("TraceLab", False), ("Agency", False), ("toolgraph-profiler", False), ("agent-trace", False)]),
+        ("Decide", "Which technique, for this workload?", "#fff3e8", ORANGE,
+         [("Agent JIT: serial / parallel / hedged", False), ("AgentPRO: compiler passes", False),
+          ("AgentCoz: per-tool API mode", True)]),
+        ("Execute", "How can the work run faster?", "#eef4fd", BLUE,
+         [("programmatic calls", False), ("async tools", False), ("PASTE", False), ("spec-PTC", False),
+          ("ShadowTool", False), ("AWO meta-tools", False), ("TracePar", False)]),
+        ("Verify", "Did the predicted gain hold?", "#e6f8f3", GREEN,
+         [("AgentCoz: live pairs + recalibration", True)]),
+    ]
+    out = [f'<svg viewBox="0 0 560 300" xmlns="http://www.w3.org/2000/svg" {FONT}>', ARROW.format(id="ls")]
+    y, H, G = 4, 62, 12
+    for i, (name, q, fill, stroke, chips) in enumerate(layers):
+        out.append(f'<rect x="0" y="{y}" width="560" height="{H}" rx="8" fill="{fill}" stroke="{stroke}"/>')
+        out.append(_t(12, y + 26, name, 12, "#151515", weight="600"))
+        out.append(_t(12, y + 42, q, 8.5, "#444"))
+        x, row = 168, 0
+        for label, ours in chips:
+            w = len(label) * 5.3 + 16
+            if x + w > 552:
+                x, row = 168, row + 1
+            cy = y + 10 + row * 24
+            out.append(f'<rect x="{x}" y="{cy}" width="{w}" height="19" rx="9.5" '
+                       f'fill="{"#151515" if ours else "#ffffff"}" stroke="{"#151515" if ours else stroke}"/>')
+            out.append(_t(x + w / 2, cy + 13, label, 9.5, "#ffffff" if ours else "#151515", "middle",
+                          "600" if ours else "400"))
+            x += w + 6
+        if i < len(layers) - 1:
+            out.append(_arrow(84, y + H + 1, 84, y + H + G - 1, "ls"))
+        y += H + G
+    out.append("</svg>")
+    return "".join(out)

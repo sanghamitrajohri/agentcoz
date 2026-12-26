@@ -176,18 +176,31 @@ Found by reading the saved v2 runs; checked against them (`backtest_v3.py`, outp
 
 Not yet validated live: the robust rule on a new unseen workflow, and the measured saving of `ci_fixed`.
 
-## Is this new?
+## Is this new? Where it fits
 
-Searched 21 Dec 2026. **Exists:** critical-path profilers for agents (Berkeley's
-[Agency](https://clawdbytes.com/article/2026-10-21-agency-open-source-platform-for-debugging-profiling-and-analyzing-ai-agents),
-[toolgraph-profiler](https://github.com/yashkhou/toolgraph-profiler),
-[agent-trace](https://github.com/neevseedani/agent-trace)); speculative tool calling
-([spec-PTC](https://alexzhang13.github.io/blog/2026/spec-ptc/), [arXiv 2512.15834](https://arxiv.org/pdf/2512.15834));
-tool-*description* optimizers ([AT-AT](https://arxiv.org/pdf/2610.34679)).
-**Not found:** anything that chooses each tool's execution mode (direct / programmatic / async) from a
-trace, predicts the effect, applies it, and validates the prediction; or Coz-style causal profiling of
-agent tool calls (only an [unreviewed proposal](https://github.com/Unjuno/agent-interface/issues/5851)).
-Re-check right before presenting: this field moves weekly.
+Checked 25 Dec 2026 against each paper's abstract or project page. Full comparison: Section 2 of the
+[paper](paper/agentcoz.pdf).
+
+| Layer | Question | Existing work |
+|---|---|---|
+| Measure | Where does the time go? | [TraceLab](https://arxiv.org/abs/2606.30560) (4,300 coding-agent sessions, 430k tool calls), [Agency](https://arxiv.org/abs/2611.12122) (harness optimizations, up to 35% lower cost), [toolgraph-profiler](https://github.com/yashkhou/toolgraph-profiler), [agent-trace](https://github.com/neevseedani/agent-trace) |
+| Execute | How can work run faster? | programmatic and async tool calls (API features), [PASTE](https://arxiv.org/abs/2603.18897) and [spec-PTC](https://alexzhang13.github.io/blog/2026/spec-ptc/) (speculation), [ShadowTool](https://arxiv.org/abs/2612.04925) (pre-execution), [AWO](https://arxiv.org/abs/2601.22037) (meta-tools), [TracePar](https://github.com/joelvarun/tracepar) (parallel scheduling) |
+| Decide | Which technique, for this workload? | [Agent JIT Compilation](https://agent-jit-compilation.github.io/) (serial / parallel / hedged, web agents, ICML 2026), [AgentPRO](https://arxiv.org/abs/2611.00628) (compiler passes from execution profiles), **AgentCoz** |
+| Verify | Did the predicted gain hold? | **AgentCoz** (live pairs, recalibration) |
+
+**Why the decision is needed:** Anthropic's [documentation](https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling)
+reports programmatic tool calling cut billed input tokens by roughly 38% on one benchmark agent and cost
+roughly 8% more on another, and advises measuring your own traffic first. AgentCoz automates that.
+
+**Not new:** programmatic/async calls, agent profiling, critical paths, dependency discovery, and choosing an
+execution strategy automatically (Agent JIT, AgentPRO already do it with other decision variables).
+**What we did not find elsewhere:** choosing each tool's API execution mode, predicting each option
+counterfactually from recorded runs, accepting only changes that win every run within cost and side-effect
+limits, then verifying live and recalibrating from misses.
+
+**Open research question our runs exposed:** the optimization can change the agent. Calling tools from code
+made Claude fetch data for all 8 services (16 calls instead of 5). How do you optimize an agent reliably when
+the optimization changes what it does?
 
 ## Run it
 
