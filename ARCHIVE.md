@@ -64,6 +64,8 @@ known; their combination for LLM tool execution modes is the contribution.
 | `backtest_v3.py` | Offline check of the v3 fixes against saved runs |
 | `app.py` | Live dashboard: tune an agent, ToolRace presets, saved runs |
 | `demo.py` | Explainer for a general audience, built only from saved runs |
+| `walkthrough.py` | Live code walkthrough: each step's real source beside its output; live or replayed agent runs |
+| `viz.py` | Timeline drawing shared by the two pages |
 | `sim.py`, `lanes.py`, `race.py` | Offline simulator (rehearsal only) and the ToolRace presets |
 | `test_*.py` | 25 offline tests |
 
@@ -173,6 +175,7 @@ refund agent.
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m pytest -q                        # 25 offline tests
 .venv/bin/streamlit run demo.py                      # explainer from saved runs, no API key
+.venv/bin/streamlit run walkthrough.py               # code beside live output (live or replay)
 ant auth login                                       # or set ANTHROPIC_API_KEY
 .venv/bin/python tune.py --workload incident         # live tune (cents)
 .venv/bin/python evaluate_v3.py check                # verify the frozen v3 files
