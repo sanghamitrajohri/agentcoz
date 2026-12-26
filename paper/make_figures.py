@@ -40,6 +40,8 @@ def style(chart):
 def save(chart, name: str):
     OUT.mkdir(exist_ok=True)
     svg = vlc.vegalite_to_svg(style(chart).to_json())
+    head, rest = svg.split(">", 1)   # full white card, so labels stay readable on dark backgrounds
+    svg = head + '><rect x="-50" y="-50" width="5000" height="5000" fill="#ffffff"/>' + rest
     (OUT / f"{name}.svg").write_text(svg)
     (OUT / f"{name}.pdf").write_bytes(vlc.svg_to_pdf(svg))
     print("wrote", name)

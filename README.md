@@ -1,282 +1,298 @@
-# AgentCoz: an autotuner for agent tool calls
+<div align="center">
 
-> **New here?** Run `.venv/bin/streamlit run demo.py` for a plain-language walkthrough built from the saved runs (no API key needed). To present the code, run `.venv/bin/streamlit run walkthrough.py`: each step shows the real source next to its live output, with a replay switch for when there is no network. The full record of every experiment is in [ARCHIVE.md](ARCHIVE.md), and the research-paper write-up is [paper/agentcoz.pdf](paper/agentcoz.pdf).
+# AgentCoz
 
-**Profile an agent once. AgentCoz tells you which tool calls should run as code, which should run
-async, and which to leave alone. It predicts the gain, applies the change, and re-runs the agent to
-check its own prediction.**
+### Automatically finding the right tool-calling strategy for AI agents
 
-## The engineering problem
+**Profile an agent once. AgentCoz tells you which tools should run as code, which should run in the
+background, and which to leave alone. It predicts the gain, applies the change, and re-runs the agent
+to check its own prediction.**
 
-Tool-calling agents now have three ways to run each tool: **direct** JSON calls, **programmatic**
-(Claude writes code that calls the tool, so large results stay out of its context), and **async**
-(a slow tool answers `running` and Claude keeps working). The features exist. Knowing **which tool
-should use which mode** does not, and getting it wrong costs real money:
+[![Paper](https://img.shields.io/badge/paper-PDF-b31b1b)](paper/agentcoz.pdf)
+[![License: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue)](LICENSE)
+[![License: CC BY 4.0](https://img.shields.io/badge/paper%20%26%20data-CC%20BY%204.0-lightgrey)](paper/LICENSE)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776ab)](requirements.txt)
+[![Tests](https://img.shields.io/badge/tests-25%20passing-2ea44f)](#run-it)
+[![Model](https://img.shields.io/badge/model-Claude%20Opus%205.5-d97757)](https://platform.claude.com/docs)
 
-- Programmatic calling saves 20–40% of tokens on fan-out work, but costs **~8% more** on simple
-  sequential tasks (Anthropic's τ²-bench numbers).
-- Async only helps if there is **independent work** to do while the slow tool runs. Otherwise it
-  adds an extra exchange and gains nothing.
-- Tools that **change the world** (deploys, approvals, payments) must never be fired off unchecked.
+<img src="docs/readme/flow.svg" alt="Animated AgentCoz loop: record, analyze, replay, plan, apply, verify live, with a recalibration loop" width="100%">
 
-Today engineers guess. AgentCoz measures instead.
+[**The problem**](#-the-problem) · [**See it work**](#-see-it-work) · [**How it works**](#-how-it-works) ·
+[**Results**](#-results) · [**What is new**](#-where-it-fits-and-what-is-new) · [**Run it**](#-run-it) ·
+[**Cite**](#-credit-citation-and-license)
 
-**Use case shipped here:** an on-call SRE agent triaging a production latency incident (fan-out over
-8 services, large metrics payloads, a slow load test, an independent "affected orders → refund
-exposure" chain). Goal: shorter time-to-diagnosis and lower cost, with the answer still correct.
-A second agent (change approval: 3 small sequential calls and one write) checks that the tuner
-says **"leave it alone"** when nothing pays off.
+</div>
 
-## How it works (`profiler.py`)
+---
 
-1. **Trace.** Run the agent as it is (all direct). Every span records which model request issued a
-   tool and which request consumed its result.
-2. **Critical path.** Between two model requests, the tools the next request waits for block the gap.
-   Only the longest one is critical. "Time spent" and "time that matters" are reported separately.
-3. **Data flow inference.** Tool B depends on tool A if one of B's argument values appears in A's
-   result text (`v4.2.0` from `get_deploys` → `run_load_test`; `ORD-BATCH-7731` →
-   `estimate_refund_exposure`). No annotations needed.
-4. **Replay.** Re-time the run under any per-tool mode assignment: code-only turns collapse into
-   one code run (cheap container resumes, results out of context); async tools stop blocking and the
-   first *dependent* request waits for them, plus one `wait` exchange.
-5. **Causal profile.** Coz-style virtual speedups: "if this got X% faster, how much faster is the
-   whole task?", per tool and for the model.
-6. **Plan.** Exhaustive search over mode combinations (they interact: two code-mode tools can merge
-   turns that neither merges alone) for the lowest predicted wall time within a cost budget. Side-effect
-   tools are never changed, and the agent refuses an unsafe config at runtime too.
-7. **Verify.** Apply the plan, run again, and report predicted vs measured (wall, requests, input tokens).
-   Outputs a config diff you can paste into your agent.
-8. **Learn from misses.** If the prediction is off, AgentCoz measures its own constants from the tuned
-   run (container resume time, code execution's prompt overhead, code-writing time, how many tool batches
-   one script covers before Claude stops to think), flags behavior changes (e.g. `get_metrics` 1 → 8 calls),
-   saves them to `runs/calibration.json`, and plans again. Later plans, on any agent, start from measured values.
+## 📊 At a glance
 
-## Live results (21 Dec 2026, `claude-opus-5-5`, effort low, $0.20 total)
+On a **held-out agent it had never seen** (a refund investigation), AgentCoz chose one change, moving the
+slow fraud check to the background, and verified it with 5 live before/after pairs:
 
-**Run 1, incident agent, uncalibrated guesses → the prediction was wrong.** AgentCoz predicted
-programmatic calling everywhere would be 1.15× faster with half the tokens. Measured: **0.90× (slower)**,
-same tokens. Why, read straight from the trace:
-- Claude changed its strategy: with cheap code calls it pulled metrics and deploys for all 8 services
-  (16 calls) instead of the baseline's targeted 5.
-- Code execution's own prompt costs **+3,788 input tokens** per sampled request (I had guessed 1,200), and
-  writing the script took **+2.7 s** (guessed +25%).
-- Claude didn't write one script: it ran one, **stopped to look at the data**, then wrote a second.
+<div align="center">
 
-**Calibrated from that run → the model fits.** With measured constants, AgentCoz's prediction for the
-plan that ran is 37.1 s vs **37.0 s** measured, tokens within 7% (in-sample). New recommendation:
-at +10% cost budget, **don't use programmatic calling on this agent**; at +25%, make only `run_load_test` async.
+| ⚡ Faster | ✅ Faster in | 🎯 Answers correct | 💰 Extra cost | 🧪 Total API spend |
+|:---:|:---:|:---:|:---:|:---:|
+| **1.29×** ± 0.04 | **5 / 5** pairs | **5 / 5** before and after | **+6.8%** (warm cache) | **$2.33** for every experiment |
 
-**Run 2, a fresh run the constants never saw (out-of-sample):**
+</div>
 
-| | baseline | predicted | measured | error |
-|---|---|---|---|---|
-| wall clock | 32.3 s | 30.7 s | **29.5 s** | +4% |
-| model requests | 5 | 6 | 6 | 0% |
-| input tokens | 17,039 | 22,989 | 24,000 | −4% |
+> [!NOTE]
+> Honest status: the time prediction was **11.4%** off, just missing the pre-registered 10% target, so the
+> held-out test counts as a partial success. Failures are reported in full below, not hidden.
 
-Correct answer kept. In the trace, Claude started the 20 s load test, got `running`, kept working
-(metrics, migrations, affected orders, refund exposure), and only then called `wait`.
+---
 
-**Approval agent:** "leave it as it is" (programmatic calling: +281% cost, no gain; the write is blocked).
+## 🧩 The problem
 
-### Repeated runs (`experiment.py`, 5 alternating baseline/tuned pairs, constants frozen, $0.48)
+Claude's API gives every tool three ways to run: a **direct** call, a **programmatic** call (Claude writes code
+that calls the tool, keeping big results out of its context), or an **asynchronous** call (a slow tool runs in
+the background while Claude keeps working). **The same change can speed one agent up and slow another down:**
 
-Plan: `run_load_test → async`. Every prediction is out-of-sample, made from the baseline just before.
+<img src="docs/readme/problem.svg" alt="Diagram: backgrounding a slow tool helps agent A (170 s to 130 s) but hurts agent B (170 s to 182 s)" width="100%">
 
-| pair | baseline | tuned | predicted | speedup | prediction error |
-|---|---|---|---|---|---|
-| 1 | 32.0 s | 29.7 s | 30.3 s | 1.08× | +2% |
-| 2 | 33.1 s | 29.4 s | 31.2 s | 1.13× | +6% |
-| 3 | 31.3 s | 29.2 s | 29.6 s | 1.07× | +1% |
-| 4 | 56.4 s* | 29.3 s | 54.7 s* | 1.93×* | +87%* |
-| 5 | 31.1 s | 29.6 s | 29.3 s | 1.05× | −1% |
+Anthropic's own measurements show it too: programmatic calling cut billed input tokens by **~38%** on one
+agent and cost **~8% more** on another, and the [docs](https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling)
+advise measuring your own traffic before enabling it. Today, developers guess.
 
-\* Pair 4: the baseline's final model request took 28.4 s to first token (≈4.4 s in every other run), an
-API latency spike, not agent behavior. The replay copies measured model times, so the prediction inherited it.
+<details>
+<summary><b>Today vs. with AgentCoz</b> (click to expand)</summary>
+<br>
+<img src="docs/readme/then_now.svg" alt="Diagram: today developers guess a mode and deploy; with AgentCoz runs are recorded, options replayed, safe wins kept, applied and verified live" width="100%">
+</details>
 
-- **Tuned faster in 5/5 pairs.** Excluding pair 4: **1.08× ± 0.03**, mean |prediction error| **2.6%** (max 6.1%).
-- **Tuned runs are steadier:** 29.4 s ± 0.2 vs baseline 31–33 s (56 s with the spike).
-- **Correct answers: 10/10.** Claude used `wait` in 5/5 tuned runs, after finishing the independent work.
-- **Plan stable:** 5/5 baselines give "async load test" at +25% budget; 4/5 give "no change" at +10%.
-- **Cost:** tuned measured +4% (pairs 1–3, 5); AgentCoz predicted about +22%. It over-estimates the cost
-  of the extra `wait` exchange (most of it is cache reads). Conservative, but worth calibrating.
-- **Approval agent: "leave as is" in 3/3 runs,** correct 3/3.
+---
 
-Known weakness found here: one slow API response in the profiled run distorts the prediction. Fix to try:
-profile from the median of several baseline runs, or replace outlier request times with the median.
+## 🎬 See it work
 
-Also included: a fast-mode what-if (model-speed lever), and **ToolRace**, four fixed presets
-(classic / parallel / programmatic / programmatic+async) racing side by side.
+A **real recorded run** of the held-out refund agent, replayed at real relative timing. Before, Claude sits idle
+while the 9-second fraud check blocks. After, the check runs in the background and Claude keeps working:
 
-## v2: calibrated optimizer, pre-registered evaluation (21 Dec 2026, $1.38)
+<img src="docs/readme/race.svg" alt="Animated race of a real run: before 20.1 seconds, after 15.1 seconds" width="100%">
 
-Protocol and outlier policy were written and checksummed **before** these runs
-(`PROTOCOL_V2.md`, `OUTLIER_POLICY.md`, hashes in every result file). All earlier results are
-read-only and verified against `runs/archive/MANIFEST-before-v2.sha256`.
+<sub>Pair 1 of 5. Across all five pairs the mean was 1.29×. Hover a bar (on desktop) to see which tool it is.</sub>
 
-**What changed:** (1) profiling uses K=3 baseline runs and plans on the median; (2) a latency
-spike is a request whose time to first token is >3x the per-position median *and* >5 s over it;
-only that excess wait is removed, and wrong or failed runs are never discarded as outliers;
-(3) cost is predicted from each request's measured price, plus a learned bias
-(`cost_bias` = 0.29, fitted in Phase 0 from the earlier experiment, `runs/calibration-v2.json`).
-Constants were frozen after Phase 0; nothing was tuned on Phases 1–2.
+---
 
-| | Phase 1: incident (seen) | | Phase 2: CI triage (unseen) | |
-|---|---|---|---|---|
-| | all 5 pairs | without outliers (4) | all 5 pairs | without outliers (5) |
-| Plan chosen | load test → async | | reproduce_test → async | |
-| Mean abs. time prediction error | 2.4% | 2.4% | **14.9%** | 14.9% |
-| Speedup (mean) | 1.41× | **1.07× ± 0.02** | **0.89×** (slower) | 0.89× |
-| Tuned faster | 5/5 | 4/4 | **0/5** | 0/5 |
-| Correct (baseline / tuned) | 5/5 · 5/5 | 4/4 · 4/4 | 5/5 · 5/5 | 5/5 · 5/5 |
-| Cost ratio (mean / median) | 1.23 / 1.12 | 1.29 / 1.19 | 1.54 / 1.39 | 1.54 / 1.39 |
-| S1 time error ≤10% · S2 correct · S3 cost ≤+10% · S4 frozen | PASS · PASS · **FAIL** · PASS | | **FAIL** · PASS · **FAIL** · PASS | |
+## ⚙️ How it works
 
-Outliers (policy v1): Phase 1 pair 3 baseline, final request TTFT 54.6 s vs 4.2 s reference.
-Phase 2: none.
+### The loop
 
-**Why Phase 2 failed (diagnosed from the saved traces, no extra runs).** Async only helps if
-Claude has independent work left after starting the slow tool. In 2 of the 3 CI profiling runs
-it did (one more round of checks after starting `reproduce_test`), so those replays predicted
-−2.2 s; in the third, the test was started in the last batch and the replay predicted 0 s. The
-planner took the **median**, which hid the disagreement. In all 5 validation runs Claude started
-the test in its last batch, so the `wait` call was pure overhead: one extra request (~1.4 s) and
-a larger prompt. Claude also re-queried test history in 3/5 tuned runs (6 calls vs 3).
+| # | Step | What happens | Code |
+|:-:|---|---|---|
+| 1 | **Record** | Run the agent normally a few times; log every model request and tool call with timings, tokens and cost | [`agent.py`](agent.py) `Agent.run()` |
+| 2 | **Analyze** | Find the critical path; infer which tool results feed which later calls (no annotations needed) | [`profiler.py`](profiler.py) `build()` |
+| 3 | **Replay** | Re-time each recorded run under every mix of modes: what *would* have happened | [`profiler.py`](profiler.py) `replay()` |
+| 4 | **Plan** | Keep only changes that win in **every** run, within the cost budget, never touching tools with side effects | [`profiler.py`](profiler.py) `plan()` |
+| 5 | **Apply** | Output a one-line config change for the agent | [`tune.py`](tune.py) |
+| 6 | **Verify** | Run before/after pairs live; if the prediction missed, measure why and recalibrate | [`profiler.py`](profiler.py) `calibrate()` |
 
-**Why cost (S3) failed in both phases.** Predicted +3–4%, measured +12–54%. The extra `wait`
-exchange re-reads the whole context, and the prompt cache hit rate varied run to run; the
-single `cost_bias` fitted on 4 earlier pairs did not transfer.
+### The code path
 
-**Proposed fix (post-hoc, so not claimed as validated):** recommend a change only if it wins in
-*every* profiled baseline, not on the median. Applied to the saved profiles, this keeps the
-incident plan (predicted gains 1.6 / 2.0 / 1.8 s) and turns the CI plan into "leave it alone"
-(gains 0.0 / 2.1 / 2.2 s), which would have been right. A fair test needs a new unseen workflow.
+```mermaid
+flowchart LR
+    subgraph LIVE1["🟦 live · Claude API"]
+        A["agent.py<br/><b>Agent.run()</b><br/>records a trace"]
+    end
+    subgraph OFF["⬜ offline · seconds · no API cost"]
+        B["profiler.py<br/><b>build()</b><br/>critical path + data flow"]
+        C["profiler.py<br/><b>replay()</b><br/>what-if per mode"]
+        D["profiler.py<br/><b>plan()</b><br/>robust choice"]
+        R["profiler.py<br/><b>retry_waste()</b><br/>tool-contract bugs"]
+    end
+    subgraph LIVE2["🟩 live · Claude API"]
+        E["tune.py<br/><b>apply + verify</b><br/>before/after pairs"]
+    end
+    A --> B --> C --> D --> E
+    B --> R
+    E -. "missed? calibrate()" .-> C
+```
 
-## v3: the three bottlenecks behind the v2 failures, and their fixes (offline, $0)
+<details>
+<summary><b>System architecture diagram</b></summary>
+<br>
+<img src="docs/readme/architecture.svg" alt="Architecture: recorder, analyzer, replay engine, planner, apply, live verifier, with retry detector, calibration store and prediction log" width="100%">
+</details>
 
-Found by reading the saved v2 runs; checked against them (`backtest_v3.py`, output in
-`runs/backtest-v3.json.txt`). Settings live in the new `runs/calibration-v3.json`; v2 files are untouched.
-**In-sample:** these fixes were designed after seeing those runs, so CI is no longer an unseen workflow.
+<details>
+<summary><b>The decision rule, in code</b></summary>
 
-1. **Planner trusted the median.** Fix: `robust_plan` recommends a change only if it wins in every
-   profiled baseline by max(0.5 s, 2%). On the saved profiles: incident keeps `run_load_test → async`
-   (gains 1.6 / 2.0 / 1.8 s); CI becomes "leave it alone" (0.0 / 2.1 / 2.2 s), the right call.
-2. **Cost model priced cache luck.** The bill swings 2x depending on whether the previous run left the
-   prompt cache warm (incident pair 4: zero cache writes, because it repeated the run before it
-   byte for byte). Fix: `steady_cost` prices every run as a deployed agent with a warm cache (re-read
-   = cache read, new tokens = cache write), plus the 189 tokens the `wait` tool adds to every request
-   (measured, identical in all 10 pairs). Predicted vs measured steady cost ratio: incident 1.061 vs
-   1.036–1.065; CI 1.044 vs 1.047–1.051 when Claude kept its plan, 1.17–1.22 when it did not (point 3).
-3. **A tool-contract bug wasted round trips.** The CI job logs print full test ids
-   (`tests/pricing/test_checkout_total.py::test_checkout_total`) but `get_test_history` accepts only
-   the short name. In 8 of 13 CI runs Claude hit the error and retried: a median of 2.6 s (~8% of
-   the run) and 13k input tokens. Baselines without the retry were ~2.5 s faster. Fix: the profiler
-   now detects failed-then-retried calls (`retry_waste`) and reports them as a tool-contract
-   bottleneck. `ci_fixed` is the CI workflow with that tool loosened (the frozen file is unchanged).
+```python
+def robust_ok(modes):                       # a change is accepted only if...
+    for profile, base in zip(profiles, baselines):
+        r = replay(profile, modes)
+        if base.wall - r.wall < max(0.5, 0.02 * base.wall):   return False   # ...it wins in EVERY run
+        if r.cost > base.cost * (1 + budget):                 return False   # ...and stays within budget
+    return True
+```
+Tools with side effects (refunds, writes, approvals) are pinned to direct calls, and the agent refuses an
+unsafe configuration at runtime.
+</details>
 
-Not yet validated live: the robust rule on a new unseen workflow, and the measured saving of `ci_fixed`.
+---
 
-## Is this new? Where it fits
+## 📈 Results
 
-Checked 25 Dec 2026 against each paper's abstract or project page. Full comparison: Section 2 of the
-[paper](paper/agentcoz.pdf).
+Every experiment followed rules written and checksummed **before** it ran. "v2" and "v3" below are versions of
+that test protocol.
 
-| Layer | Question | Existing work |
+| Agent | Role | Change chosen | Speed-up | Faster | Prediction error | Extra cost (warm) | Correct |
+|---|---|---|:-:|:-:|:-:|:-:|:-:|
+| **Refund** | 🆕 held-out (v3) | fraud check → background | **1.29×** | **5/5** | 11.4% | +6.8% | 5/5 · 5/5 |
+| Incident | designed on (v2) | load test → background | 1.07× | 4/4 | 2.4% | +5.3% | 5/5 · 5/5 |
+| CI triage | unseen (v2) | test run → background | 0.89× ❌ | 0/5 | 14.9% | +13.4% | 5/5 · 5/5 |
+| Approval | "no change" check | **none** (correct) | — | — | — | — | 3/3 |
+
+<table>
+<tr>
+<td width="50%"><img src="paper/figures/fig_speedup.svg" alt="Speed-up per pair for each agent" width="100%"><br><sub><b>Speed-up per pair.</b> Right of the dashed line = faster.</sub></td>
+<td width="50%"><img src="paper/figures/fig_prediction.svg" alt="Time-prediction error per pair" width="100%"><br><sub><b>Prediction error per pair.</b> Shaded band = ±10% target.</sub></td>
+</tr>
+</table>
+
+### ❌ When it failed, and what that fixed
+
+The CI agent got **slower** in all 5 pairs. Reading the saved traces found three causes, each now fixed:
+
+| Cause | What went wrong | Fix |
 |---|---|---|
-| Measure | Where does the time go? | [TraceLab](https://arxiv.org/abs/2606.30560) (4,300 coding-agent sessions, 430k tool calls), [Agency](https://arxiv.org/abs/2611.12122) (harness optimizations, up to 35% lower cost), [toolgraph-profiler](https://github.com/yashkhou/toolgraph-profiler), [agent-trace](https://github.com/neevseedani/agent-trace) |
-| Execute | How can work run faster? | programmatic and async tool calls (API features), [PASTE](https://arxiv.org/abs/2603.18897) and [spec-PTC](https://alexzhang13.github.io/blog/2026/spec-ptc/) (speculation), [ShadowTool](https://arxiv.org/abs/2612.04925) (pre-execution), [AWO](https://arxiv.org/abs/2601.22037) (meta-tools), [TracePar](https://github.com/joelvarun/tracepar) (parallel scheduling) |
-| Decide | Which technique, for this workload? | [Agent JIT Compilation](https://agent-jit-compilation.github.io/) (serial / parallel / hedged, web agents, ICML 2026), [AgentPRO](https://arxiv.org/abs/2611.00628) (compiler passes from execution profiles), **AgentCoz** |
-| Verify | Did the predicted gain hold? | **AgentCoz** (live pairs, recalibration) |
+| Trusted the median | In 1 of 3 profiling runs there was nothing to overlap; the median hid it | Change must win in **every** run |
+| Priced cache luck | Billed cost swung up to 2.4× with prompt-cache state | Price runs at **steady state** (warm cache) |
+| A tool-contract bug | Logs print `tests/x.py::name`, the tool accepts only `name`: Claude retried in 8 of 13 runs | **Retry detector** now flags it |
 
-**Why the decision is needed:** Anthropic's [documentation](https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling)
-reports programmatic tool calling cut billed input tokens by roughly 38% on one benchmark agent and cost
-roughly 8% more on another, and advises measuring your own traffic first. AgentCoz automates that.
+<img src="paper/figures/fig_timeline_ci.svg" alt="CI pair 1 timeline: the test starts in the last batch, so there is nothing to overlap" width="100%">
 
-**Not new:** programmatic/async calls, agent profiling, critical paths, dependency discovery, and choosing an
-execution strategy automatically (Agent JIT, AgentPRO already do it with other decision variables).
-**What we did not find elsewhere:** choosing each tool's API execution mode, predicting each option
-counterfactually from recorded runs, accepting only changes that win every run within cost and side-effect
-limits, then verifying live and recalibrating from misses.
+### 🔄 The optimization can change the agent
 
-**Open research question our runs exposed:** the optimization can change the agent. Calling tools from code
-made Claude fetch data for all 8 services (16 calls instead of 5). How do you optimize an agent reliably when
-the optimization changes what it does?
+When every tool was called from code, Claude **changed its strategy**: it fetched metrics and deploys for all 8
+services, **16 calls instead of 5**. Each call was cheaper, but the run got slower.
 
-## Run it
+<img src="paper/figures/fig_behaviour.svg" alt="Tool calls per tool: baseline vs every tool called from code" width="80%">
+
+> [!IMPORTANT]
+> **Open research question:** how do you optimize an agent reliably when the optimization itself changes what
+> the agent does?
+
+<details>
+<summary><b>Full experiment history</b> (every stage, in order)</summary>
+
+**Stage 1: first live tune, uncalibrated (incident agent).** Predicted programmatic calling everywhere would be
+1.15× faster; measured **0.90×**. Code execution's prompt cost +3,788 tokens per request (guessed 1,200), writing
+the script took +2.7 s, Claude wrote two scripts, and it changed strategy (16 calls instead of 5). These became
+the first calibration; the re-plan chose only the asynchronous load test. Next fresh run: predicted 30.7 s,
+measured **29.5 s** (+4%).
+
+**Stage 2: repeated runs (5 alternating pairs, constants frozen).** Plan: load test → background. Tuned faster in
+5/5; excluding one API latency spike, **1.08× ± 0.03** with **2.6%** mean prediction error; 10/10 correct. The
+approval agent was correctly left alone 3/3 times.
+
+**Stage 3: protocol v2, pre-registered.** K = 3 profiling runs, an explicit outlier rule (time to first token
+> 3× the per-position median *and* > 5 s above it), metrics with and without outliers. Incident (seen):
+1.07× ± 0.02, 2.4% error. CI (unseen): **0.89×**, 14.9% error: a failure, diagnosed above.
+
+**Stage 4: v3 fixes, offline ($0).** Robust every-run rule, steady-state cost, retry detection. Checked on the
+saved runs (`backtest_v3.py`): the incident plan is kept, and CI becomes "leave it alone", the right call. Because
+these were designed after seeing CI, two **new** held-out agents were written and frozen before any run.
+
+**Stage 5: protocol v3, held-out refund agent.** 1.29× ± 0.04, 5/5 faster, 5/5 correct, +6.8% steady-state cost.
+H2–H5 passed; H1 failed (11.4% prediction error vs 10%). The second held-out agent (pipeline) has not run yet.
+
+All raw runs are in [`runs/`](runs/); protocols in [`PROTOCOL_V2.md`](PROTOCOL_V2.md),
+[`PROTOCOL_V3.md`](PROTOCOL_V3.md) and [`OUTLIER_POLICY.md`](OUTLIER_POLICY.md).
+</details>
+
+---
+
+## 🗺️ Where it fits, and what is new
+
+<img src="docs/readme/landscape.svg" alt="Landscape: measure, decide, execute, verify layers with related systems" width="100%">
+
+| Layer | Question | Existing work (checked 25 Dec 2026) |
+|---|---|---|
+| **Measure** | Where does the time go? | [TraceLab](https://arxiv.org/abs/2606.30560) · [Agency](https://arxiv.org/abs/2611.12122) · [toolgraph-profiler](https://github.com/yashkhou/toolgraph-profiler) · [agent-trace](https://github.com/neevseedani/agent-trace) |
+| **Execute** | How can work run faster? | programmatic & async calls · [PASTE](https://arxiv.org/abs/2603.18897) · [spec-PTC](https://alexzhang13.github.io/blog/2026/spec-ptc/) · [ShadowTool](https://arxiv.org/abs/2612.04925) · [AWO](https://arxiv.org/abs/2601.22037) · [TracePar](https://github.com/joelvarun/tracepar) |
+| **Decide** | Which technique, for this workload? | [Agent JIT Compilation](https://agent-jit-compilation.github.io/) · [AgentPRO](https://arxiv.org/abs/2611.00628) · **AgentCoz** |
+| **Verify** | Did the predicted gain hold? | **AgentCoz** |
+
+| ♻️ Reused (not ours) | ✨ New in AgentCoz |
+|---|---|
+| Programmatic & async tool calls (API features) | Choosing each tool's **API execution mode** |
+| Agent profiling, critical paths | **What-if replay** of agent runs under each mode |
+| Dependency discovery (TracePar, from explicit references) | Inferring data flow from **argument values** |
+| Automatic strategy selection (Agent JIT, AgentPRO) | Must win **every** run, within **cost** and **side-effect** limits |
+| | **Live verification** and **recalibration** from misses |
+| | **Tool-contract bug** detection from retries |
+
+Full comparison: Section 2 of the [paper](paper/agentcoz.pdf).
+
+---
+
+## 🚀 Run it
 
 ```bash
 git clone https://github.com/sanghamitrajohri/agentcoz && cd agentcoz
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # Python 3.12+
-ant auth login                      # or put ANTHROPIC_API_KEY=... in .env
-.venv/bin/streamlit run app.py      # 🔬 AgentCoz tab
-.venv/bin/python tune.py            # same pipeline in the terminal; --workload approval; --budget 0.0
-.venv/bin/python tune.py --sim      # offline rehearsal (SIMULATED numbers, never quote them)
-.venv/bin/python -m pytest -q       # 25 tests: agent loop, profiler, outlier policy, calibration, v3 fixes
 ```
 
-Every run is saved to `runs/` and can be replayed in **📼 Saved runs** (your Wi-Fi fallback).
-A live tune is two agent runs on `claude-opus-5-5` at low effort: cents. Costs shown are token costs;
-code-execution container time is billed separately.
+| I want to… | Command | Needs API? |
+|---|---|:-:|
+| 📖 Understand it in 5 minutes | `.venv/bin/streamlit run demo.py` | ❌ |
+| 🎤 Present the code, step by step | `.venv/bin/streamlit run walkthrough.py` | optional (has replay mode) |
+| 🔬 Tune an agent live | `.venv/bin/python tune.py` (`--workload approval`, `--budget 0.0`) | ✅ |
+| 🖥️ Open the live dashboard | `.venv/bin/streamlit run app.py` | ✅ |
+| 🧪 Run the tests | `.venv/bin/python -m pytest -q` | ❌ |
+| 📄 Rebuild the paper | `.venv/bin/python paper/make_figures.py && .venv/bin/python paper/build_tex.py` | ❌ |
 
-## Limitations (say these out loud)
+For the API: `ant auth login` (or set `ANTHROPIC_API_KEY` in `.env`). A live tune costs cents.
 
-- **Small sample.** 5 pairs per workload; one seen and one unseen workflow. The unseen one failed (see v2).
-- The replay assumes Claude keeps the **same plan order** under new modes. That's exactly what
-  step 7 checks; a large prediction error means the assumption broke.
-- Data flow inference is string matching, so it can find spurious edges (a timestamp that appears
-  in two results). Extra edges make async predictions more conservative, not more optimistic.
-- Constants such as container resume time and code-writing overhead are in `profiler.ASSUME` and
-  printed in every report; calibrate them from live runs.
+<details>
+<summary><b>📁 Repository map</b></summary>
 
-## Files
+| Area | Files |
+|---|---|
+| Engine | `agent.py` (agent loop with per-tool modes) · `profiler.py` (critical path, data flow, replay, planner, calibration, retry detector) · `tune.py` (the full loop) · `outliers.py` |
+| Test agents | `world.py`, `workload.py` (incident, approval) · `workload_ci.py` (CI triage) · `workloads_heldout.py` (refund, pipeline) |
+| Experiments | `experiment.py`, `evaluate.py`, `evaluate_v3.py`, `backtest_v3.py` · protocols `PROTOCOL_V2.md`, `PROTOCOL_V3.md`, `OUTLIER_POLICY.md` · raw runs `runs/` |
+| Demos | `demo.py` · `walkthrough.py` · `app.py` · `viz.py`, `lanes.py`, `race.py`, `sim.py` |
+| Paper | `paper/agentcoz.pdf` · LaTeX source `paper/tex/` · figures `paper/figures/` |
+| README images | `docs/readme/` (rebuild: `.venv/bin/python docs/readme/make_assets.py`) |
+| Tests | `test_lanes.py`, `test_profiler.py`, `test_v2.py`, `test_v3.py` |
+</details>
 
-`workload.py` agents to tune · `world.py` the incident · `agent.py` the live loop with per-tool modes ·
-`profiler.py` critical path, data flow, replay, causal profile, planner · `tune.py` profile→plan→verify ·
-`sim.py` offline simulator · `lanes.py`/`race.py` ToolRace presets · `app.py` dashboard · `test_*.py`
+<details>
+<summary><b>⚠️ Limitations</b></summary>
+
+- Small samples: 5 pairs per agent, one model, one effort level; tool latencies are simulated.
+- The same author wrote the optimizer and the test agents; freezing the agents first and reporting every outcome
+  reduces, but does not remove, that bias.
+- The replay assumes Claude keeps roughly the same plan; live verification exists to catch when it does not.
+- Data flow is inferred by matching values, which can add false dependencies (this makes predictions more
+  conservative).
+- The second held-out agent (pipeline) has not been run yet.
+</details>
+
+<details>
+<summary><b>🎤 4-minute talk outline</b></summary>
+
+1. **The problem (30 s):** new ways to call tools; "should I turn them on?" depends on the agent. Show the problem figure.
+2. **Watch it (60 s):** run `walkthrough.py` steps 1–2: record the agent, show time spent vs time that matters.
+3. **Predict and decide (60 s):** steps 3–4: every option predicted; it picks the fraud check, and refuses anything touching the refund tool.
+4. **Prove it (45 s):** step 5: live before/after, predicted vs measured.
+5. **The honest part (30 s):** the CI failure and the tool-contract bug it found; the 16-instead-of-5 behaviour shift.
+6. **Close (15 s):** "Measure, don't guess." Paper and code are open.
+</details>
 
 ---
 
-## 4-minute demo script
-
-**Setup:** a live tune of `incident` run today (saved), dashboard at 125%, 🔬 AgentCoz tab open.
-
-**0:00 – The problem (30 s).** "Two months ago I showed an agent that recovers from failure. Since then
-the APIs gave us new ways to call tools: Claude can write code that calls them, and slow tools can run
-async. Everyone asks *should I turn these on?* The honest answer is *it depends on your agent*, and today
-nobody can tell you. So I built the thing that tells you."
-
-**0:30 – Press "Profile, plan and verify" (live, ~1 min).** While the baseline runs: "This is our on-call
-agent triaging a real-looking incident: 8 services, a slow load test, refund exposure. It runs as most
-agents do today, every tool a direct call."
-
-**1:30 – Chart 1: time spent vs critical (30 s).** "get_metrics burns 5 seconds, but only 1 of them is on
-the critical path, because those calls ran in parallel. Profilers that sum time point you at the wrong thing."
-
-**2:00 – Chart 2: causal profile (30 s).** "If I made get_metrics infinitely fast, the task gets 3% faster.
-The load test and the model are the only things that matter. This is causal profiling, the Coz idea, for agents."
-
-**2:30 – The miss, and the fix (60 s).** Saved run `tune-incident-…141415`. "The first time I ran this live,
-it was wrong. It said 'turn on programmatic calling', and the agent got 10% *slower*. The trace says why:
-Claude used the cheap calls to look at all 8 services, the code-execution prompt costs 3,800 tokens, and it
-stopped halfway to think. So AgentCoz now measures those constants from its own miss." Then the fresh run
-`…141706`: "Out of sample: predicted 30.7, measured 29.5 seconds. It now says *don't* use programmatic calling
-here, make only the load test async. And watch the timeline: Claude keeps working while the test runs."
-
-**3:15 – The 'no' case (30 s).** Switch to the *approval* agent (saved run). "Same tool on a different agent:
-it says *don't*. Programmatic calling would cost 78% more for nothing, and the approval write is never
-touched. A tool that only ever says *turn on the new feature* is a sales pitch. This one says no."
-
-**3:45 – Close (15 s).** "Measure, don't guess: critical path, data flow, prediction, verification.
-It's open, and it's the first experiment of the paper I'm writing."
-
-## Credit, citation and license
+## 📜 Credit, citation and license
 
 AgentCoz was created by **Sanghamitra Johri**. If you use the code, the method, the results or the paper,
 **you must credit the author and link to this repository.**
 
 - **Code:** [Apache License 2.0](LICENSE). Copies and derivative works must keep the copyright notice and the
   [NOTICE](NOTICE) file, which credits the author.
-- **Paper, figures, docs and experiment data** (`paper/`, `*.md`, `runs/`): [CC BY 4.0](paper/LICENSE).
+- **Paper, figures, docs and experiment data** (`paper/`, `docs/`, `*.md`, `runs/`): [CC BY 4.0](paper/LICENSE).
   Reuse requires credit to Sanghamitra Johri and a link to this repository.
 
 **Cite as** (GitHub's "Cite this repository" button gives the same):
@@ -292,4 +308,4 @@ AgentCoz was created by **Sanghamitra Johri**. If you use the code, the method, 
 }
 ```
 
-Copyright © 2026 Sanghamitra Johri.
+<div align="center"><sub>Copyright © 2026 Sanghamitra Johri</sub></div>
