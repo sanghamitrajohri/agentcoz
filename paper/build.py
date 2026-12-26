@@ -1,8 +1,7 @@
-"""Build the AgentCoz paper: numbers from runs/, figures from paper/figures/, PDF via headless Chrome.
+"""Numbers for the AgentCoz paper (from runs/) and its web version, paper/agentcoz.html.
 
-    .venv/bin/python paper/make_figures.py && .venv/bin/python paper/build.py
-
-Writes paper/agentcoz.html and paper/agentcoz.pdf.
+The PDF is typeset with LaTeX by build_tex.py:
+    .venv/bin/python paper/make_figures.py && .venv/bin/python paper/build_tex.py
 """
 from __future__ import annotations
 
@@ -355,10 +354,7 @@ def main():
     html = re.sub(r"\{\{(\w+)\}\}", lambda m: str({**nums, **figs}[m.group(1)]), TEMPLATE)
     out = HERE / "agentcoz.html"
     out.write_text(html)
-    pdf = HERE / "agentcoz.pdf"
-    subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", f"--print-to-pdf={pdf}",
-                    out.as_uri()], check=True, capture_output=True, timeout=120)
-    print("wrote", out.name, "and", pdf.name, f"({pdf.stat().st_size // 1024} KB)")
+    print("wrote", out.name, "(web version; the PDF is typeset by build_tex.py)")
 
 
 if __name__ == "__main__":

@@ -21,22 +21,22 @@ def _seg(x0, scale, y, a, b, color, h=12, idle=False):
 
 
 def _panel(x0, title, sub, direct, asyn, bg, end_d, end_a, verdict, good):
-    scale, out = 1.15, []
+    scale, out = 0.85, []
     out.append(_t(x0, 18, title, 11.5, weight="600"))
     out.append(_t(x0, 33, sub, 9.5, "#555"))
     rows = [("Direct", 52, direct, None, end_d), ("Background", 104, asyn, bg, end_a)]
     for name, y, segs, bgseg, end in rows:
-        out.append(_t(x0, y + 10, name, 10, "#333", weight="600"))
-        lx = x0 + 70
+        out.append(_t(x0, y + 10, name, 9.5, "#333", weight="600"))
+        lx = x0 + 64
         for a, b, kind in segs:
             out.append(_seg(lx, scale, y, a, b, {"c": BLUE, "q": ORANGE, "s": AMBER, "w": BLUE}.get(kind, GRAY),
                             idle=(kind == "i")))
         if bgseg:
             a, b = bgseg
             out.append(_seg(lx, scale, y + 18, a, b, AMBER, h=10))
-            out.append(_t(lx + a * scale + 4, y + 37, "slow tool runs in the background", 8.5, "#666"))
+            out.append(_t(lx + a * scale + 4, y + 37, "runs in the background", 8.5, "#666"))
         ex = lx + end * scale
-        out.append(f'<line x1="{ex}" y1="{y - 4}" x2="{ex}" y2="{y + 30}" stroke="#151515" stroke-width="1" '
+        out.append(f'<line x1="{ex}" y1="{y - 4}" x2="{ex}" y2="{y + 20}" stroke="#151515" stroke-width="1" '
                    f'stroke-dasharray="2 2"/>')
         out.append(_t(ex + 4, y + 10, f"{end} s", 9.5, "#151515", weight="600"))
     col = "#0a7a3e" if good else "#c0392b"
@@ -64,11 +64,11 @@ def problem():
             lg.append(f'<rect x="{x}" y="{legend_y}" width="14" height="10" rx="2" fill="{c}"/>')
         lg.append(_t(x + 19, legend_y + 9, s, 9.5, "#333"))
         x += 30 + len(s) * 5.6
-    return (f'<svg viewBox="0 0 720 212" xmlns="http://www.w3.org/2000/svg" {FONT}>'
+    return (f'<svg viewBox="0 0 560 212" xmlns="http://www.w3.org/2000/svg" {FONT}>'
             + _panel(4, "A. Claude has other work to do", "the slow tool's result is needed only at the end",
                      a_direct, a_async, (40, 115), 170, 130, "Background is faster: 170 s → 130 s", True)
-            + f'<line x1="362" y1="6" x2="362" y2="180" stroke="#e3e3e3"/>'
-            + _panel(372, "B. The slow tool is the last step", "nothing left to do while it runs",
+            + f'<line x1="278" y1="6" x2="278" y2="180" stroke="#e3e3e3"/>'
+            + _panel(288, "B. The slow tool is the last step", "nothing left to do while it runs",
                      b_direct, b_async, (80, 155), 170, 182, "Background is slower: 170 s → 182 s", False)
             + "".join(lg) + "</svg>")
 
@@ -86,90 +86,88 @@ def _arrow(x1, y1, x2, y2, mid="a"):
 
 
 def then_now():
-    out = [f'<svg viewBox="0 0 720 278" xmlns="http://www.w3.org/2000/svg" {FONT}>', ARROW.format(id="tn")]
-    # Today
-    out.append(f'<rect x="0" y="0" width="720" height="112" rx="10" fill="#f6f6f6"/>')
-    out.append(_t(14, 22, "Today: chosen by guesswork", 12, "#151515", weight="600"))
-    xs, w = [14, 190, 366, 542], 158
+    out = [f'<svg viewBox="0 0 610 278" xmlns="http://www.w3.org/2000/svg" {FONT}>', ARROW.format(id="tn")]
+    out.append(f'<rect x="0" y="0" width="610" height="112" rx="10" fill="#f6f6f6"/>')
+    out.append(_t(12, 22, "Today: chosen by guesswork", 12, "#151515", weight="600"))
+    w, g = 138, 18
+    xs = [12 + i * (w + g) for i in range(4)]
     boxes = [("Read the API docs", "three ways to call a tool"), ("Guess a mode per tool", "often “make it async”"),
-             ("Deploy the change", "side-effect tools included"), ("Hope it is faster", "nobody measures")]
+             ("Deploy the change", "side-effect tools too"), ("Hope it is faster", "nobody measures")]
     for x, (a, b) in zip(xs, boxes):
         out.append(_box(x, 36, w, 46, a, b, "#ffffff", "#b5b5b5"))
     for x in xs[:-1]:
-        out.append(_arrow(x + w + 2, 59, x + w + 16, 59, "tn"))
-    out.append(_t(14, 102, "Risk: the agent can get slower or costlier unnoticed (Figure 1B), "
-                  "and a refund or write may be run in a way it was never tested.", 9.5, "#c0392b"))
-    # AgentCoz
+        out.append(_arrow(x + w + 2, 59, x + w + g - 2, 59, "tn"))
+    out.append(_t(12, 102, "Risk: slower or costlier agents go unnoticed (Figure 1B); refunds and writes may run "
+                  "in untested ways.", 9.5, "#c0392b"))
     y0 = 126
-    out.append(f'<rect x="0" y="{y0}" width="720" height="152" rx="10" fill="#eef4fd"/>')
-    out.append(_t(14, y0 + 22, "With AgentCoz: measured, predicted, verified", 12, "#151515", weight="600"))
-    xs, w = [14, 156, 298, 440, 582], 124
+    out.append(f'<rect x="0" y="{y0}" width="610" height="152" rx="10" fill="#eef4fd"/>')
+    out.append(_t(12, y0 + 22, "With AgentCoz: measured, predicted, verified", 12, "#151515", weight="600"))
+    w, g = 106, 16
+    xs = [12 + i * (w + g) for i in range(5)]
     boxes = [("Record runs", "K normal runs", "#ffffff", BLUE), ("Replay options", "every mode mix", "#ffffff", BLUE),
              ("Keep safe wins", "wins every run", "#fff3e8", ORANGE), ("Apply", "one config change", "#fff3e8", ORANGE),
              ("Verify live", "predicted vs real", "#e6f8f3", GREEN)]
-    for x, (a, b, f, s) in zip(xs, boxes):
-        out.append(_box(x, y0 + 36, w, 46, a, b, f, s))
+    for x, (a, b, f, st) in zip(xs, boxes):
+        out.append(_box(x, y0 + 36, w, 46, a, b, f, st))
     for x in xs[:-1]:
-        out.append(_arrow(x + w + 2, y0 + 59, x + w + 16, y0 + 59, "tn"))
-    out.append(f'<path d="M644,{y0 + 82} C644,{y0 + 108} 218,{y0 + 108} 218,{y0 + 86}" fill="none" stroke="{GRAY}" '
-               f'stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#tn)"/>')
-    out.append(_t(431, y0 + 120, "a miss recalibrates the replay", 9.5, "#555", "middle"))
-    out.append(_t(14, y0 + 142, "Guarantees: side-effect tools never change · cost stays within budget · "
-                  "says “no change” when nothing wins every run.", 9.5, "#0a7a3e"))
+        out.append(_arrow(x + w + 2, y0 + 59, x + w + g - 2, y0 + 59, "tn"))
+    vx, rx = xs[4] + w / 2, xs[1] + w / 2
+    out.append(f'<path d="M{vx},{y0 + 82} C{vx},{y0 + 108} {rx},{y0 + 108} {rx},{y0 + 86}" fill="none" '
+               f'stroke="{GRAY}" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#tn)"/>')
+    out.append(_t((vx + rx) / 2, y0 + 120, "a miss recalibrates the replay", 9.5, "#555", "middle"))
+    out.append(_t(12, y0 + 142, "Guarantees: side-effect tools never change · cost stays within budget · "
+                  "“no change” when nothing wins.", 9.5, "#0a7a3e"))
     out.append("</svg>")
     return "".join(out)
 
 
 # ---------------------------------------------------------------- Figure 3: architecture
 def architecture():
-    out = [f'<svg viewBox="0 0 720 306" xmlns="http://www.w3.org/2000/svg" {FONT}>', ARROW.format(id="ar")]
-    # offline band
-    out.append(f'<rect x="120" y="30" width="370" height="228" rx="10" fill="#f6f8fb" stroke="#dfe5ee" '
-               f'stroke-dasharray="4 3"/>')
-    out.append(_t(305, 46, "offline: runs in seconds, no API calls", 9.5, "#555", "middle", italic=True))
-    out.append(_t(60, 144, "live (Claude API)", 9, "#555", "middle", italic=True))
-    out.append(_t(674, 144, "live (Claude API)", 9, "#555", "middle", italic=True))
-    W, H, Y = 104, 64, 62
-    top = [(8, "Recorder", "trace store:", "requests, tools, tokens", "#eef4fd", BLUE),
-           (130, "Analyzer", "critical path,", "data-flow inference", "#eef4fd", BLUE),
-           (252, "Replay engine", "re-times the run", "under each mode", "#eef4fd", BLUE),
-           (374, "Planner", "search + robust", "filter + tie-break", "#fff3e8", ORANGE),
-           (496, "Apply", "per-tool mode", "config change", "#fff3e8", ORANGE),
-           (608, "Live verifier", "alternating", "base/tuned pairs", "#e6f8f3", GREEN)]
-    for x, t, a, b, f, s in top:
-        w = W if x != 608 else 104
-        out.append(f'<rect x="{x}" y="{Y}" width="{w}" height="{H}" rx="7" fill="{f}" stroke="{s}"/>')
-        out.append(_t(x + w / 2, Y + 21, t, 11, "#151515", "middle", "600"))
-        out.append(_t(x + w / 2, Y + 38, a, 9, "#444", "middle"))
-        out.append(_t(x + w / 2, Y + 51, b, 9, "#444", "middle"))
-    for x in (8, 130, 252, 374):
-        out.append(_arrow(x + W + 2, Y + H / 2, x + 122 - 2, Y + H / 2, "ar"))
-    out.append(_arrow(496 + W + 2, Y + H / 2, 606, Y + H / 2, "ar"))
-    # bottom row
+    W, G, H, Y = 96, 14, 64, 62
+    xs = [4 + i * (W + G) for i in range(6)]
+    cx = [x + W / 2 for x in xs]
+    out = [f'<svg viewBox="0 0 656 306" xmlns="http://www.w3.org/2000/svg" {FONT}>', ARROW.format(id="ar")]
+    out.append(f'<rect x="{xs[1] - 8}" y="30" width="{xs[3] + W + 8 - (xs[1] - 8)}" height="228" rx="10" '
+               f'fill="#f6f8fb" stroke="#dfe5ee" stroke-dasharray="4 3"/>')
+    out.append(_t(cx[2], 46, "offline: seconds, no API calls", 9.5, "#555", "middle", italic=True))
+    top = [("Recorder", "trace store:", "requests, tools", "#eef4fd", BLUE),
+           ("Analyzer", "critical path,", "data flow", "#eef4fd", BLUE),
+           ("Replay engine", "re-times runs", "under each mode", "#eef4fd", BLUE),
+           ("Planner", "search, robust", "filter, tie-break", "#fff3e8", ORANGE),
+           ("Apply", "per-tool mode", "config change", "#fff3e8", ORANGE),
+           ("Live verifier", "alternating", "base/tuned pairs", "#e6f8f3", GREEN)]
+    for x, (t, a, b, f, st) in zip(xs, top):
+        out.append(f'<rect x="{x}" y="{Y}" width="{W}" height="{H}" rx="7" fill="{f}" stroke="{st}"/>')
+        out.append(_t(x + W / 2, Y + 21, t, 11, "#151515", "middle", "600"))
+        out.append(_t(x + W / 2, Y + 38, a, 9, "#444", "middle"))
+        out.append(_t(x + W / 2, Y + 51, b, 9, "#444", "middle"))
+    for x in xs[:-1]:
+        out.append(_arrow(x + W + 2, Y + H / 2, x + W + G - 2, Y + H / 2, "ar"))
     BY, BH = 196, 54
-    bottom = [(130, "Retry detector", "flags tool-contract bugs"), (252, "Calibration store", "versioned constants"),
-              (374, "Prediction log", "fixed before live runs")]
+    bottom = [(xs[1], "Retry detector", "tool-contract bugs"), (xs[2], "Calibration", "versioned constants"),
+              (xs[3], "Prediction log", "fixed before runs")]
     for x, t, a in bottom:
         out.append(f'<rect x="{x}" y="{BY}" width="{W}" height="{BH}" rx="7" fill="#ffffff" stroke="#9c9c9c"/>')
         out.append(_t(x + W / 2, BY + 22, t, 10, "#151515", "middle", "600"))
         out.append(_t(x + W / 2, BY + 38, a, 8.5, "#444", "middle"))
-    out.append(_arrow(182, Y + H + 2, 182, BY - 2, "ar"))
-    out.append(_arrow(304, BY - 2, 304, Y + H + 2, "ar"))
-    out.append(_arrow(426, Y + H + 2, 426, BY - 2, "ar"))
-    out.append(_t(310, BY - 26, "overheads", 8.5, "#555"))
-    out.append(_t(432, BY - 26, "prediction", 8.5, "#555"))
-    # verifier feedback to calibration
-    out.append(f'<line x1="630" y1="{Y + H}" x2="630" y2="223" stroke="#444" stroke-width="1.4"/>')
-    out.append(_arrow(630, 223, 480, 223, "ar"))
-    out.append(_t(555, 216, "measured times: compare", 8.5, "#555", "middle"))
-    out.append(f'<path d="M630,223 L630,282 L304,282 L304,{BY + BH + 2}" fill="none" stroke="{GRAY}" '
+    out.append(_arrow(cx[1], Y + H + 2, cx[1], BY - 2, "ar"))
+    out.append(_arrow(cx[2], BY - 2, cx[2], Y + H + 2, "ar"))
+    out.append(_arrow(cx[3], Y + H + 2, cx[3], BY - 2, "ar"))
+    out.append(_t(cx[2] + 6, BY - 26, "overheads", 8.5, "#555"))
+    out.append(_t(cx[3] + 6, BY - 26, "prediction", 8.5, "#555"))
+    vx = xs[5] + 12
+    out.append(f'<line x1="{vx}" y1="{Y + H}" x2="{vx}" y2="223" stroke="#444" stroke-width="1.4"/>')
+    out.append(_arrow(vx, 223, xs[3] + W + 2, 223, "ar"))
+    out.append(_t((vx + xs[3] + W) / 2, 216, "measured: compare", 8.5, "#555", "middle"))
+    out.append(f'<path d="M{vx},223 L{vx},282 L{cx[2]},282 L{cx[2]},{BY + BH + 2}" fill="none" stroke="{GRAY}" '
                f'stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ar)"/>')
-    out.append(_t(467, 298, "measured miss → new calibration version", 9.5, "#555", "middle"))
-    # inputs
-    out.append(_t(426, 18, "side-effect flags, cost budget β", 9.5, "#151515", "middle", "600"))
-    out.append(_arrow(426, 24, 426, Y - 2, "ar"))
-    out.append(_t(60, 18, "agent + its tools", 9.5, "#151515", "middle", "600"))
-    out.append(_arrow(60, 24, 60, Y - 2, "ar"))
+    out.append(_t((vx + cx[2]) / 2, 298, "measured miss → new calibration version", 9.5, "#555", "middle"))
+    out.append(_t(cx[3], 18, "side-effect flags, budget β", 9.5, "#151515", "middle", "600"))
+    out.append(_arrow(cx[3], 24, cx[3], Y - 2, "ar"))
+    out.append(_t(cx[0], 18, "agent + its tools", 9.5, "#151515", "middle", "600"))
+    out.append(_arrow(cx[0], 24, cx[0], Y - 2, "ar"))
+    out.append(_t(cx[0], 144, "live (Claude API)", 8.5, "#555", "middle", italic=True))
+    out.append(_t(xs[5] + W / 2 + 8, 144, "live (Claude API)", 8.5, "#555", "middle", italic=True))
     out.append("</svg>")
     return "".join(out)
 

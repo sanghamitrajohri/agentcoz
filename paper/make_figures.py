@@ -31,15 +31,17 @@ def load(name: str) -> dict:
 
 
 def style(chart):
-    return (chart.configure(font=FONT).configure_axis(labelFontSize=11, titleFontSize=11, gridColor="#ececec",
+    return (chart.configure(font=FONT).configure_axis(labelFontSize=13, titleFontSize=13, gridColor="#ececec",
                                                      domainColor="#9c9c9c", tickColor="#9c9c9c")
-            .configure_legend(labelFontSize=11, titleFontSize=11, orient="bottom", labelLimit=500)
+            .configure_legend(labelFontSize=13, titleFontSize=13, orient="bottom", labelLimit=500)
             .configure_view(stroke=None).configure_scale(zero=False).configure_header(labelFontSize=12, titleFontSize=12))
 
 
 def save(chart, name: str):
     OUT.mkdir(exist_ok=True)
-    (OUT / f"{name}.svg").write_text(vlc.vegalite_to_svg(style(chart).to_json()))
+    svg = vlc.vegalite_to_svg(style(chart).to_json())
+    (OUT / f"{name}.svg").write_text(svg)
+    (OUT / f"{name}.pdf").write_bytes(vlc.svg_to_pdf(svg))
     print("wrote", name)
 
 

@@ -66,7 +66,7 @@ known; their combination for LLM tool execution modes is the contribution.
 | `demo.py` | Explainer for a general audience, built only from saved runs |
 | `walkthrough.py` | Live code walkthrough: each step's real source beside its output; live or replayed agent runs |
 | `viz.py` | Timeline drawing shared by the two pages |
-| `paper/` | Research-paper write-up (`agentcoz.pdf`), rebuilt from saved runs by `make_figures.py` and `build.py` |
+| `paper/` | Research-paper write-up (`agentcoz.pdf`), rebuilt from saved runs by `make_figures.py` and `build_tex.py` (LaTeX, via tectonic) |
 | `sim.py`, `lanes.py`, `race.py` | Offline simulator (rehearsal only) and the ToolRace presets |
 | `test_*.py` | 25 offline tests |
 
