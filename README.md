@@ -268,3 +268,28 @@ touched. A tool that only ever says *turn on the new feature* is a sales pitch. 
 
 **3:45 – Close (15 s).** "Measure, don't guess: critical path, data flow, prediction, verification.
 It's open, and it's the first experiment of the paper I'm writing."
+
+## Credit, citation and license
+
+AgentCoz was created by **Sanghamitra Johri**. If you use the code, the method, the results or the paper,
+**you must credit the author and link to this repository.**
+
+- **Code:** [Apache License 2.0](LICENSE). Copies and derivative works must keep the copyright notice and the
+  [NOTICE](NOTICE) file, which credits the author.
+- **Paper, figures, docs and experiment data** (`paper/`, `*.md`, `runs/`): [CC BY 4.0](paper/LICENSE).
+  Reuse requires credit to Sanghamitra Johri and a link to this repository.
+
+**Cite as** (GitHub's "Cite this repository" button gives the same):
+
+```bibtex
+@techreport{johri2026agentcoz,
+  author      = {Sanghamitra Johri},
+  title       = {{AgentCoz}: Choosing How an {AI} Agent Calls Its Tools, with Live Verification},
+  institution = {Technical report},
+  year        = {2026},
+  month       = dec,
+  url         = {https://github.com/sanghamitrajohri/agentcoz}
+}
+```
+
+Copyright © 2026 Sanghamitra Johri.

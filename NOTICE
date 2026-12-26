@@ -1,0 +1,21 @@
+AgentCoz
+Copyright 2026 Sanghamitra Johri
+
+Original work: https://github.com/sanghamitrajohri/agentcoz
+Author: Sanghamitra Johri (https://github.com/sanghamitrajohri)
+
+The software in this repository is licensed under the Apache License, Version 2.0
+(see LICENSE). Under Section 4 of that license, any redistribution of this software
+or of a derivative work must retain this NOTICE file and the copyright notice above,
+crediting Sanghamitra Johri as the original author.
+
+The paper, figures, documentation and experiment data (paper/, *.md, runs/) are
+licensed under the Creative Commons Attribution 4.0 International License
+(CC BY 4.0, see paper/LICENSE). Any reuse must credit Sanghamitra Johri and link to
+the original work.
+
+If you use AgentCoz, its methods or its results in research, please cite:
+
+  Sanghamitra Johri. AgentCoz: Choosing How an AI Agent Calls Its Tools, with Live
+  Verification. Technical report, December 2026.
+  https://github.com/sanghamitrajohri/agentcoz

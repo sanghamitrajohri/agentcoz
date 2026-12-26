@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use AgentCoz, its methods or its results, please cite it as below."
+title: "AgentCoz: Choosing How an AI Agent Calls Its Tools, with Live Verification"
+authors:
+  - family-names: Johri
+    given-names: Sanghamitra
+repository-code: "https://github.com/sanghamitrajohri/agentcoz"
+url: "https://github.com/sanghamitrajohri/agentcoz"
+license: Apache-2.0
+date-released: "2026-12-25"
+keywords:
+  - AI agents
+  - tool calling
+  - programmatic tool calling
+  - asynchronous tools
+  - performance prediction
+  - autotuning
+preferred-citation:
+  type: report
+  title: "AgentCoz: Choosing How an AI Agent Calls Its Tools, with Live Verification"
+  authors:
+    - family-names: Johri
+      given-names: Sanghamitra
+  year: 2026
+  month: 12
+  url: "https://github.com/sanghamitrajohri/agentcoz"
+  notes: "Technical report"

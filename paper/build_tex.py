@@ -47,7 +47,7 @@ BODY = r"""\documentclass[10pt]{article}
 \titleformat*{\subsection}{\normalsize\bfseries}
 \titlespacing*{\section}{0pt}{12pt}{6pt}
 \titlespacing*{\subsection}{0pt}{9pt}{4pt}
-\fancypagestyle{firstpage}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[L]{\small Technical report. Not peer reviewed.}}
+\fancypagestyle{firstpage}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[L]{\footnotesize Technical report, not peer reviewed. \copyright\ 2026 Sanghamitra Johri. Text and figures: CC BY 4.0; code: Apache-2.0. Reuse requires credit to the author.}}
 \pagestyle{plain}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5.5pt}
@@ -443,6 +443,11 @@ agent, measuring the saving from fixing the CI tool contract, and predicting beh
 every raw run and the checksum manifests are in the repository. \texttt{demo.py} explains the results from saved
 runs without an API key; \texttt{walkthrough.py} shows each step's source beside its live output; this paper is
 rebuilt from the saved runs by \texttt{paper/build\_tex.py}. Total API spend for all experiments: about \$2.33.
+
+\paragraph{License and citation.} \copyright\ 2026 Sanghamitra Johri. The paper, figures and data are licensed
+under CC BY 4.0 and the code under the Apache License 2.0; reuse of either requires crediting the author. Please
+cite this work as: S.~Johri, \emph{AgentCoz: Choosing How an AI Agent Calls Its Tools, with Live Verification},
+technical report, 2026, \url{https://github.com/sanghamitrajohri/agentcoz}.
 
 \begin{thebibliography}{99}\small
 \bibitem{ptcdocs} Anthropic. Programmatic tool calling. Claude Platform documentation, accessed 25 December 2026.
