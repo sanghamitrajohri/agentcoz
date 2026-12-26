@@ -79,14 +79,14 @@ TEMPLATE = r"""<!DOCTYPE html>
 @page { size: Letter; margin: 22mm 22mm 20mm 22mm; }
 :root { --ink:#151515; --soft:#555; --line:#d9d9d9; --blue:#257de0; }
 * { box-sizing: border-box; }
-body { font: 10.6pt/1.5 Charter, "Bitstream Charter", Georgia, serif; color: var(--ink); margin: 0; }
-h1 { font: 700 19pt/1.2 Charter, Georgia, serif; text-align: center; margin: 0 0 10px; }
+body { font: 10.8pt/1.42 "Times New Roman", Times, "Nimbus Roman", serif; color: var(--ink); margin: 0; }
+h1 { font: 700 18pt/1.22 "Times New Roman", Times, serif; text-align: center; margin: 0 0 10px; }
 .authors { text-align: center; margin-bottom: 4px; font-size: 11pt; }
 .meta { text-align: center; color: var(--soft); font-size: 9.5pt; margin-bottom: 18px; }
 .abstract { margin: 0 34px 20px; font-size: 9.8pt; }
 .abstract h2 { text-align: center; font-size: 10.5pt; margin: 0 0 6px; }
-h2 { font: 700 12.5pt/1.25 Charter, Georgia, serif; margin: 20px 0 6px; break-after: avoid; }
-h3 { font: 700 10.8pt/1.3 Charter, Georgia, serif; margin: 14px 0 4px; break-after: avoid; }
+h2 { font: 700 12.5pt/1.25 "Times New Roman", Times, serif; margin: 20px 0 6px; break-after: avoid; }
+h3 { font: 700 11pt/1.3 "Times New Roman", Times, serif; margin: 14px 0 4px; break-after: avoid; }
 p { margin: 0 0 8px; text-align: justify; hyphens: auto; }
 code { font: 9pt/1.3 Menlo, monospace; }
 pre { font: 8.4pt/1.4 Menlo, monospace; background: #f6f7f9; border: 1px solid #e6e8eb; padding: 8px 10px; white-space: pre-wrap; break-inside: avoid; }
@@ -94,7 +94,7 @@ figure { margin: 12px 0 14px; text-align: center; break-inside: avoid; }
 figure svg { max-width: 100%; height: auto; }
 figcaption { font-size: 9pt; color: #333; text-align: justify; margin-top: 4px; }
 figcaption b { color: var(--ink); }
-table { border-collapse: collapse; width: 100%; font: 8.6pt/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; margin: 6px 0 4px; break-inside: avoid; }
+table { border-collapse: collapse; width: 100%; font: 9.4pt/1.32 "Times New Roman", Times, serif; margin: 6px 0 4px; break-inside: avoid; }
 th, td { border-bottom: 1px solid var(--line); padding: 4px 5px; text-align: left; vertical-align: top; }
 thead th { border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--ink); font-weight: 600; }
 tbody tr:last-child td { border-bottom: 1.5px solid var(--ink); }
@@ -106,6 +106,11 @@ ol, ul { margin: 0 0 8px 20px; padding: 0; } li { margin-bottom: 3px; }
 .box { border: 1px solid var(--line); background: #fafbfc; padding: 8px 12px; margin: 10px 0; break-inside: avoid; font-size: 9.8pt; }
 a { color: var(--blue); text-decoration: none; }
 .pb { break-before: page; }
+.algo { border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); margin: 12px 0; break-inside: avoid; font-size: 10pt; }
+.algo-h { border-bottom: 1px solid var(--ink); padding: 3px 0; }
+.algo ol { margin: 4px 0 4px 26px; } .algo li { margin: 1px 0; padding-left: 4px; }
+.algo li::marker { font-size: 8.5pt; color: #555; }
+.sc { font-variant: small-caps; } .cmt { color: #555; font-style: italic; float: right; }
 </style></head><body>
 
 <h1>AgentCoz: Choosing How an AI Agent Calls Its Tools,<br>with Live Verification</h1>
@@ -139,15 +144,21 @@ request; an asynchronous tool helps only if the model has independent work to do
 an extra exchange. Whether a given tool should be called directly, from code or in the background therefore
 depends on the agent's dependency structure and timings. We found no tool that makes this choice from data, so
 we built one.</p>
+<figure>{{fig_problem}}
+<figcaption><b>Figure 1.</b> The problem, schematically. Moving the same slow tool to the background (an
+asynchronous call) speeds up agent A, where Claude has independent work to do while it runs, and slows down agent B,
+where the slow tool is the last step and the background call only adds a <code>wait</code> exchange. The right
+choice depends on the agent's dependency structure and timings, which is what AgentCoz measures.</figcaption></figure>
 <p><b>Contributions.</b> (1) A trace model and replay engine that predicts an agent's time and cost under any
 assignment of per-tool execution modes. (2) A planner that recommends a change only if it wins in every recorded
 run within a cost budget, and never changes tools with side effects. (3) A closed loop that verifies each
 recommendation live and recalibrates from misses. (4) Detection of tool-contract bugs that force retries. (5) A
 pre-registered evaluation on held-out agents, with every result, including failures, published.</p>
 
-<figure>{{fig_overview}}
-<figcaption><b>Figure 1.</b> The AgentCoz loop. Several normal runs are recorded and analysed; the replay predicts
-every mode combination; the planner picks a robust change; live runs verify it, and misses feed calibration.</figcaption></figure>
+<figure>{{fig_then_now}}
+<figcaption><b>Figure 2.</b> How the execution mode of a tool is chosen today and with AgentCoz. Today a developer
+guesses and rarely measures; AgentCoz predicts every option from recorded runs, keeps only changes that win in every
+run within budget, and checks the prediction live.</figcaption></figure>
 
 <h2>2&nbsp;&nbsp;Related work</h2>
 <p>Agent observability platforms record traces, latency and cost. Critical-path profilers for agents, such as
@@ -170,6 +181,12 @@ from a search on 21 December 2026, and "—" means we did not find the capabilit
 </tbody></table>
 
 <h2>3&nbsp;&nbsp;Method</h2>
+<p>Figure 3 shows the system. Two components talk to the model API: the recorder, which runs the agent
+normally, and the live verifier. Everything between them is offline and takes seconds: the analyzer, the replay
+engine and the planner work only on recorded traces. Algorithm 1 gives the full procedure.</p>
+<figure>{{fig_arch}}
+<figcaption><b>Figure 3.</b> AgentCoz architecture. Solid arrows are data flow; the dashed arrow is the feedback
+loop, where a measured miss becomes a new calibration version used by later replays.</figcaption></figure>
 <h3>3.1&nbsp;&nbsp;Trace model</h3>
 <p>A run is a strict sequence of model requests R<sub>1</sub>…R<sub>n</sub>. Each tool call records the request
 that issued it and the request whose input carried its result, plus start and end times measured where the tool
@@ -179,9 +196,9 @@ ran. Each request records its duration, time to first token, input and output to
 on the critical path. A tool <i>B</i> depends on a tool <i>A</i> if one of <i>B</i>'s argument values (three or
 more characters) appears in <i>A</i>'s result and <i>A</i> finished first, for example a release version from a
 deploy log that becomes an argument of a load test. A request depends on the tools its calls depend on, and the
-final answer depends on everything. Figure 2 shows, for the refund agent, that time spent and time on the critical
+final answer depends on everything. Figure 4 shows, for the refund agent, that time spent and time on the critical
 path differ.</p>
-<figure>{{fig_breakdown}}<figcaption><b>Figure 2.</b> Refund agent: seconds each component takes per run (gray)
+<figure>{{fig_breakdown}}<figcaption><b>Figure 4.</b> Refund agent: seconds each component takes per run (gray)
 and seconds it contributes to the critical path (blue), median over the profiling runs.</figcaption></figure>
 <h3>3.3&nbsp;&nbsp;Replay</h3>
 <p>Given a recorded run and an assignment of modes, the replay re-times the request chain. A <b>code</b> tool's
@@ -199,14 +216,9 @@ for new tokens. Billed cost is always reported alongside.</p>
 <h3>3.5&nbsp;&nbsp;Planner</h3>
 <p>The planner searches every combination of modes (exhaustively for the tool counts here). A candidate must fit
 the cost budget (+10% by default) and must beat <b>every</b> recorded run by at least max(0.5&nbsp;s, 2%); ties go
-to fewer changes. Tools flagged as having side effects (refunds, writes) always stay direct, and the agent refuses
+to fewer changes (Algorithm 1, lines 6&ndash;8). Tools flagged as having side effects (refunds, writes) always stay direct, and the agent refuses
 an unsafe assignment at runtime.</p>
-<pre>def robust_ok(modes):
-    for profile, base in zip(profiles, baselines):
-        r = replay(profile, modes)
-        if base.wall - r.wall &lt; max(0.5, 0.02 * base.wall):   return False
-        if r.cost &gt; base.cost * (1 + budget):                 return False
-    return True</pre>
+{{algorithm}}
 <h3>3.6&nbsp;&nbsp;Verification, calibration and retry detection</h3>
 <p>A recommendation is applied and the agent is run live, alternating with unmodified runs. The prediction is
 fixed before any tuned run. When a prediction misses, the overheads behind the miss are measured and saved as a
@@ -237,7 +249,7 @@ frozen file changed.</p>
 
 <h2 class="pb">5&nbsp;&nbsp;Results</h2>
 <figure>{{fig_timeline_refund}}
-<figcaption><b>Figure 3.</b> One held-out refund pair. Before, Claude (blue) is idle for nine seconds while the
+<figcaption><b>Figure 5.</b> One held-out refund pair. Before, Claude (blue) is idle for nine seconds while the
 fraud check blocks. After, the check runs in the background (green), Claude finishes its other lookups, and only
 the remaining wait is spent idle (gray).</figcaption></figure>
 
@@ -256,12 +268,12 @@ Against the v3 criteria, H2–H5 passed and <span class="fail">H1 failed</span>:
 held-out success. The approval agent was correctly left unchanged in 3 of 3 runs, and earlier repeat runs on the
 incident agent gave {{v1_sp}} with {{v1_err}} mean prediction error.</p>
 
-<figure>{{fig_speedup}}<figcaption><b>Figure 4.</b> Speed-up per pair (dashed line: no change). The incident
+<figure>{{fig_speedup}}<figcaption><b>Figure 6.</b> Speed-up per pair (dashed line: no change). The incident
 triangle is a pair whose baseline hit an API latency spike (one request waited 54.6&nbsp;s against a 4.2&nbsp;s
 norm); the outlier policy excludes it.</figcaption></figure>
-<figure>{{fig_prediction}}<figcaption><b>Figure 5.</b> Time-prediction error per pair; the shaded band is the
+<figure>{{fig_prediction}}<figcaption><b>Figure 7.</b> Time-prediction error per pair; the shaded band is the
 ±10% target. Incident predictions are slightly pessimistic, refund and CI predictions optimistic.</figcaption></figure>
-<figure>{{fig_cost}}<figcaption><b>Figure 6.</b> Extra cost per pair, billed (gray) and in steady state (blue);
+<figure>{{fig_cost}}<figcaption><b>Figure 8.</b> Extra cost per pair, billed (gray) and in steady state (blue);
 the dashed line is the +10% budget. Billed cost scatters widely with cache state; steady-state cost is stable and,
 for agents whose plan Claude followed, within the budget.</figcaption></figure>
 
@@ -272,9 +284,9 @@ for agents whose plan Claude followed, within the budget.</figcaption></figure>
 showed about 3,800 extra prompt tokens per request and 2.7&nbsp;s to write the code, and Claude split the work into
 two scripts. These became the first calibration; the re-planned run chose only the asynchronous load test.</p>
 <h3>6.2&nbsp;&nbsp;The unseen CI agent</h3>
-<p>Under protocol v2 the optimizer made the CI agent slower in all five pairs (Figure 7). Analysis of the saved
+<p>Under protocol v2 the optimizer made the CI agent slower in all five pairs (Figure 9). Analysis of the saved
 runs found three causes.</p>
-<figure>{{fig_timeline_ci}}<figcaption><b>Figure 7.</b> CI pair 1. Claude starts the 15-second reproduction in its
+<figure>{{fig_timeline_ci}}<figcaption><b>Figure 9.</b> CI pair 1. Claude starts the 15-second reproduction in its
 last batch, so there is nothing to overlap and the background wait only adds an exchange.</figcaption></figure>
 <ol>
 <li><b>The planner trusted the median.</b> In two of three profiling runs Claude had work left after starting the
@@ -332,35 +344,14 @@ experiments: about $2.33.</div>
 </body></html>
 """
 
-def _box(i, x, title, l1, l2, fill, stroke):
-    arrow = (f'<line x1="{x + 104}" y1="66" x2="{x + 122}" y2="66" stroke="#444" stroke-width="1.5" marker-end="url(#a)"/>'
-             if i < 5 else "")
-    return (f'<rect x="{x}" y="32" width="104" height="68" rx="8" fill="{fill}" stroke="{stroke}"/>'
-            f'<text x="{x + 52}" y="55" font-weight="600" font-size="12" fill="#151515">{title}</text>'
-            f'<text x="{x + 52}" y="73" font-size="9.5" fill="#444">{l1}</text>'
-            f'<text x="{x + 52}" y="86" font-size="9.5" fill="#444">{l2}</text>' + arrow)
-
-
-OVERVIEW = ("""<svg viewBox="0 0 720 168" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
-<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker></defs>
-<g text-anchor="middle">""" + "".join(_box(i, *b) for i, b in enumerate([
-    (4, "Record", "K normal runs", "of the agent", "#eef4fd", "#257de0"),
-    (126, "Analyse", "critical path", "and data flow", "#eef4fd", "#257de0"),
-    (248, "Replay", "every mode", "combination", "#eef4fd", "#257de0"),
-    (370, "Plan", "wins every run,", "within budget", "#fff3e8", "#f47230"),
-    (492, "Apply", "config change", "to the agent", "#fff3e8", "#f47230"),
-    (614, "Verify live", "predicted vs", "measured", "#e6f8f3", "#00b894")])) + """
-<path d="M666,100 C666,156 300,156 300,104" fill="none" stroke="#9c9c9c" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/>
-<text x="483" y="152" fill="#555" font-size="10.5">a miss is measured and recalibrates the replay</text>
-<text x="56" y="20" fill="#555" font-size="10.5">agent traces</text>
-<text x="422" y="20" fill="#555" font-size="10.5">side-effect tools never change</text>
-</g></svg>""")
-
-
 def main():
     nums = numbers()
     figs = {f"fig_{n}": FIG(f"fig_{n}") for n in ("timeline_refund", "timeline_ci", "speedup", "prediction", "cost", "breakdown")}
-    figs["fig_overview"] = OVERVIEW
+    import diagrams
+    figs["fig_problem"] = diagrams.problem()
+    figs["fig_then_now"] = diagrams.then_now()
+    figs["fig_arch"] = diagrams.architecture()
+    figs["algorithm"] = diagrams.ALGORITHM
     html = re.sub(r"\{\{(\w+)\}\}", lambda m: str({**nums, **figs}[m.group(1)]), TEMPLATE)
     out = HERE / "agentcoz.html"
     out.write_text(html)
