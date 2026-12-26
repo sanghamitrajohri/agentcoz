@@ -196,7 +196,7 @@ profiling runs <i>K</i>; verification pairs <i>N</i></li>
 def landscape():
     layers = [
         ("Measure", "Where does the time go?", "#f6f6f6", "#b5b5b5",
-         [("TraceLab", False), ("Agency", False), ("toolgraph-profiler", False), ("agent-trace", False)]),
+         [("TraceLab", False), ("Agency", False), ("AgentReplay", False), ("toolgraph-profiler", False), ("agent-trace", False)]),
         ("Decide", "Which technique, for this workload?", "#fff3e8", ORANGE,
          [("Agent JIT: serial / parallel / hedged", False), ("AgentPRO: compiler passes", False),
           ("AgentCoz: per-tool API mode", True)]),

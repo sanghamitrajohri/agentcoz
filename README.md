@@ -210,15 +210,16 @@ All raw runs are in [`runs/`](runs/); protocols in [`PROTOCOL_V2.md`](PROTOCOL_V
 
 | Layer | Question | Existing work (checked 25 Dec 2026) |
 |---|---|---|
-| **Measure** | Where does the time go? | [TraceLab](https://arxiv.org/abs/2606.30560) · [Agency](https://arxiv.org/abs/2611.12122) · [toolgraph-profiler](https://github.com/yashkhou/toolgraph-profiler) · [agent-trace](https://github.com/neevseedani/agent-trace) |
+| **Measure** | Where does the time go? | [TraceLab](https://arxiv.org/abs/2606.30560) · [Agency](https://arxiv.org/abs/2611.12122) · [AgentReplay](https://arxiv.org/abs/2609.32283) · [toolgraph-profiler](https://github.com/yashkhou/toolgraph-profiler) · [agent-trace](https://github.com/neevseedani/agent-trace) |
 | **Execute** | How can work run faster? | programmatic & async calls · [PASTE](https://arxiv.org/abs/2603.18897) · [spec-PTC](https://alexzhang13.github.io/blog/2026/spec-ptc/) · [ShadowTool](https://arxiv.org/abs/2612.04925) · [AWO](https://arxiv.org/abs/2601.22037) · [TracePar](https://github.com/joelvarun/tracepar) |
 | **Decide** | Which technique, for this workload? | [Agent JIT Compilation](https://agent-jit-compilation.github.io/) · [AgentPRO](https://arxiv.org/abs/2611.00628) · **AgentCoz** |
 | **Verify** | Did the predicted gain hold? | **AgentCoz** |
 
 | ♻️ Reused (not ours) | ✨ New in AgentCoz |
 |---|---|
-| Programmatic & async tool calls (API features) | Choosing each tool's **API execution mode** |
-| Agent profiling, critical paths | **What-if replay** of agent runs under each mode |
+| Programmatic & async tool calls (API features) | A per-tool **API execution mode** as the decision |
+| Agent profiling, critical paths | Choosing each tool's mode from **what-if replay** of agent runs |
+| Trace replay of a *fixed* run (AgentReplay) | Replay that predicts a **changed** run, then checks it live |
 | Dependency discovery (TracePar, from explicit references) | Inferring data flow from **argument values** |
 | Automatic strategy selection (Agent JIT, AgentPRO) | Must win **every** run, within **cost** and **side-effect** limits |
 | | **Live verification** and **recalibration** from misses |

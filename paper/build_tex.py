@@ -147,7 +147,10 @@ AgentCoz. Other systems also work in the decision layer, with different decision
 sessions with roughly 430,000 tool calls from everyday use of Claude Code and Codex. Agency~\cite{agency} analyses
 how cost accumulates in agent traces and interposes on existing harnesses to reduce tokens and model calls,
 reporting up to 35\% lower cost. toolgraph-profiler~\cite{toolgraph} and agent-trace~\cite{agenttrace} compute
-critical paths of agent runs.
+critical paths of agent runs. AgentReplay~\cite{agentreplay} records agent traces token by token and replays
+them, forcing the recorded output, so that serving configurations are compared on an identical workload; it
+removes run-to-run variation by design. AgentCoz uses replay for the opposite purpose: to predict what happens
+when the agent's execution modes change, which can change the agent's own behaviour (Section~\ref{sec:behaviour}).
 
 \textbf{How can the work run faster?} Model APIs now offer programmatic tool calling and asynchronous
 tools~\cite{ptcdocs}. PASTE~\cite{paste} predicts concrete tool calls from the session and executes them
@@ -188,6 +191,7 @@ Component & Prior work & In AgentCoz\\
 \midrule
 Programmatic and asynchronous tool calls & Model API features~\cite{ptcdocs} & used as given\\
 Agent profiling and critical paths & TraceLab, Agency, toolgraph-profiler, agent-trace~\cite{tracelab,agency,toolgraph,agenttrace} & reused idea\\
+Trace record and replay & AgentReplay: replays a fixed trace to compare serving systems~\cite{agentreplay} & \textbf{new use:} predicts a \emph{changed} execution\\
 Tool dependency discovery & TracePar, from explicit output references~\cite{tracepar} & inferred from argument values\\
 Choosing an execution strategy & Agent JIT: serial / parallel / hedged~\cite{agentjit}; AgentPRO: compiler passes~\cite{agentpro} & \textbf{new variable:} per-tool API mode\\
 Counterfactual (what-if) prediction & Coz, for ordinary programs~\cite{coz} & \textbf{new:} replay of agent traces under each mode\\
@@ -412,7 +416,8 @@ baseline.}
 \label{fig:behaviour}
 \end{figure}
 
-AgentCoz currently catches this after the fact, through live verification and behaviour-shift flags. Predicting
+Replay-based benchmarking avoids the problem by forcing the recorded trajectory~\cite{agentreplay}; an
+optimizer cannot, because changing the execution is its purpose. AgentCoz currently catches this after the fact, through live verification and behaviour-shift flags. Predicting
 it in advance raises what we think is the central research question for this area: \emph{how can an agent be
 optimized reliably when the optimization itself can change what the agent does?} Directions include profiling
 briefly under each candidate mode before committing, modelling how the model's policy responds to cheaper calls,
@@ -456,6 +461,8 @@ technical report, 2026, \url{https://github.com/sanghamitrajohri/agentcoz}.
 Characterizing coding agent workloads for LLM serving. arXiv:2606.30560, 2026.
 \bibitem{agency} J.~Park, J.~Yu, E.~Zhou, T.~Hong, S.~Kim, Y.~Afifi, I.~Wong, I.~Stoica and A.~Cheung. System
 optimizations for cost-efficient agent harnesses. arXiv:2611.12122, 2026.
+\bibitem{agentreplay} Z.~Pan, M.~Wang, C.~Wu, Z.~Hu, X.~Qiang, Z.~Yu and Y.~Ding. AgentReplay: Token-wise trace
+replay is essential for fair serving system performance benchmarking. arXiv:2609.32283, 2026.
 \bibitem{toolgraph} toolgraph-profiler. \url{https://github.com/yashkhou/toolgraph-profiler}
 \bibitem{agenttrace} agent-trace. \url{https://github.com/neevseedani/agent-trace}
 \bibitem{paste} Y.~Sui, H.~Zhao, R.~Ma, Z.~He, H.~Wang, K.~Xu, K.~Chen, J.~Li and Y.~Yang. Parallelizing tool
